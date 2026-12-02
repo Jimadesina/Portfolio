@@ -1,0 +1,545 @@
+/* ==========================================================================
+   Tokens (values from the Figma file)
+   ========================================================================== */
+:root {
+  --bg: #f9f9fa;
+  --text: #0f1010;
+  --text-2: #54565c;
+  --text-3: #7f828a;
+  --card: #dce3f1;
+  --pill-bg: #ffffff;
+  --pill-border: #e6e9f0;
+  --icon: #7f828a;
+  --icon-active: #0f1010;
+  --icon-hover-bg: #ebeef5;
+  --btn-bg: #0f1010;
+  --btn-text: #f9f9fa;
+  --tooltip-bg: #1c1d1f;
+  --tooltip-text: #f9f9fa;
+  --focus: #0076ff;
+
+  --radius-card: 16px;
+  --radius-avatar: 18px;
+  --radius-pill: 99px;
+
+  --card-tall: 308px;
+  --card-short: 200px;
+  --grid-gap: 16px;
+
+  color-scheme: light;
+}
+
+/* Dark theme (no dark frame in Figma: a palette derived from the light one). */
+:root[data-theme="dark"] {
+  --bg: #0f1010;
+  --text: #f9f9fa;
+  --text-2: #a3a6ad;
+  --text-3: #7f828a;
+  --card: #1d222c;
+  --pill-bg: #18191b;
+  --pill-border: #2a2c30;
+  --icon: #8b8e96;
+  --icon-active: #f9f9fa;
+  --icon-hover-bg: #2a2d33;
+  --btn-bg: #f9f9fa;
+  --btn-text: #0f1010;
+  --tooltip-bg: #f9f9fa;
+  --tooltip-text: #0f1010;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1010;
+    --text: #f9f9fa;
+    --text-2: #a3a6ad;
+    --text-3: #7f828a;
+    --card: #1d222c;
+    --pill-bg: #18191b;
+    --pill-border: #2a2c30;
+    --icon: #8b8e96;
+    --icon-active: #f9f9fa;
+    --icon-hover-bg: #2a2d33;
+    --btn-bg: #f9f9fa;
+    --btn-text: #0f1010;
+    --tooltip-bg: #f9f9fa;
+    --tooltip-text: #0f1010;
+    color-scheme: dark;
+  }
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+h1, h2, p { margin: 0; }
+img, svg { display: block; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+/* ==========================================================================
+   Page layout: desktop (1200px and up)
+   [profile 260] [gap] [grid] [gap] [rail 50]
+   At 1440px the gaps are 80 / 130, which puts the grid at x=420 and 760px wide (as in Figma).
+   ========================================================================== */
+.page {
+  --gap-left: clamp(40px, calc(40px + (100vw - 1200px) / 6), 80px);
+  --gap-right: clamp(80px, calc(80px + (100vw - 1200px) * 0.2083), 130px);
+
+  display: grid;
+  grid-template-columns: 260px var(--gap-left) minmax(0, 1fr) var(--gap-right) 50px;
+  grid-template-areas: "profile . projects . rail";
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 80px;
+}
+
+/* --- Profile column (sticky) --- */
+.profile {
+  grid-area: profile;
+  align-self: start;
+  position: sticky;
+  top: 56px;
+  margin-top: 56px;
+  height: calc(100vh - 96px);   /* 56 top + 40 bottom */
+  height: calc(100dvh - 96px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.profile::-webkit-scrollbar { display: none; }
+
+.profile__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.avatar {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-avatar);
+  overflow: hidden;
+}
+.avatar img {
+  position: absolute;
+  left: -7.69px;
+  top: -10.87px;
+  width: 71.236px;
+  height: 89.067px;
+  max-width: none;
+  object-fit: cover;
+}
+
+.profile__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 260px;
+  max-width: 100%;
+}
+
+.profile__name {
+  font-size: 18px;
+  line-height: 19.8px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.bio {
+  position: relative;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--text-2);
+  overflow-wrap: break-word;
+}
+.bio p + p { margin-top: 21px; }
+
+/* Collapsed: 79px tall with a fade, as in the Figma "Collapse" variant. */
+.bio.is-collapsed {
+  max-height: 79px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.bio.is-collapsed::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 79px;
+  background: linear-gradient(180deg, transparent 0%, var(--bg) 105.06%);
+  pointer-events: none;
+}
+
+.bio-toggle {
+  margin-top: 6px;              /* + 6px flex gap = 12px, as in the reference */
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--text-2);
+  border-radius: 4px;
+}
+.bio-toggle:hover { color: var(--text); }
+
+.profile__footer {
+  font-size: 13px;
+  line-height: 15.6px;
+  color: var(--text-3);
+}
+
+/* --- Projects --- */
+.projects {
+  grid-area: projects;
+  min-width: 0;
+  padding: 164px 0 80px;
+}
+
+.grid {
+  --cols: 3;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--grid-gap);
+}
+.grid__col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--grid-gap);
+}
+
+.card {
+  position: relative;
+  display: block;
+  height: var(--card-tall);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--card);
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+}
+.card--short { height: var(--card-short); }
+.card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* --- Right rail: Book a call + dock --- */
+.rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.book-btn {
+  position: sticky;
+  top: 66px;
+  margin-top: 66px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  font-size: 13px;
+  line-height: 15.6px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: opacity 0.15s ease;
+}
+.book-btn:hover { opacity: 0.85; }
+
+.dock-slot {
+  position: sticky;
+  bottom: 40px;
+  margin: 24px 0 40px;
+  z-index: 5;
+}
+
+.dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 50px;
+}
+
+.pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 50px;
+  padding: 4px 0;
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  border-radius: var(--radius-pill);
+}
+
+.icon-btn {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--icon);
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  animation: pop-in 0.18s ease;
+}
+
+/* Hidden items inside the pills */
+.dock.is-social-collapsed .pill--social [data-role="social"] { display: none; }
+.pill--theme:not(.is-open) .icon-btn:not(.is-current) { display: none; }
+
+/* Highlight: hover (mouse) and the current theme while the menu is open */
+.pill--theme.is-open .icon-btn.is-current {
+  background: var(--icon-hover-bg);
+  color: var(--icon-active);
+}
+
+/* Tooltips: shown 8px to the left of the pill, only on devices with a mouse */
+.tooltip {
+  position: absolute;
+  right: calc(100% + 13px);       /* 5px icon inset + 8px gap */
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  background: var(--tooltip-bg);
+  color: var(--tooltip-text);
+  font-size: 13px;
+  line-height: 15.6px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.15s ease, visibility 0.15s;
+}
+
+@media (hover: hover) {
+  .icon-btn:hover {
+    background: var(--icon-hover-bg);
+    color: var(--icon-active);
+  }
+  .icon-btn:hover .tooltip,
+  .icon-btn:focus-visible .tooltip {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.8); }
+}
+
+/* ==========================================================================
+   Stacked layouts (below 1200px): profile on top, grid below,
+   footer + dock at the bottom. Values from the 920px Figma frame.
+   ========================================================================== */
+@media (max-width: 1199px) {
+  .page {
+    --pad-top: 56px;
+    --pad-x: 80px;
+    --pad-bottom: 40px;
+    --gap-grid: 64px;
+    --gap-dock: 56px;
+    --dock-h: 242px;               /* full social pill (176) + 16 + theme button (50) */
+
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "intro    book"
+      "projects projects"
+      "footer   dock";
+    column-gap: 16px;
+    max-width: none;
+    padding: var(--pad-top) var(--pad-x) var(--pad-bottom);
+  }
+
+  .profile,
+  .rail { display: contents; }
+
+  .profile__intro { grid-area: intro; }
+
+  .book-btn {
+    grid-area: book;
+    align-self: start;
+    position: static;
+    margin-top: 10px;              /* centres it on the 56px avatar */
+  }
+
+  .projects {
+    padding: 0;
+    margin-top: var(--gap-grid);
+  }
+
+  .profile__footer {
+    grid-area: footer;
+    align-self: end;
+  }
+
+  /* The dock sits in the page flow; menus open upwards over the space above. */
+  .dock-slot {
+    grid-area: dock;
+    align-self: end;
+    justify-self: end;
+    position: relative;
+    bottom: auto;
+    width: 50px;
+    height: var(--dock-h);
+    margin: var(--gap-dock) 0 0;
+  }
+  .dock {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+  }
+  .dock .pill { box-shadow: 0 8px 24px rgba(15, 16, 16, 0.06); }
+}
+
+/* Tablet (tab.png, 744px): 2 columns, social pill collapsed to the mailbox button */
+@media (max-width: 899px) {
+  .page {
+    --pad-top: 48px;
+    --pad-x: 48px;
+    --pad-bottom: 40px;
+    --gap-grid: 40px;
+    --gap-dock: 40px;
+    --dock-h: 116px;               /* mailbox (50) + 16 + theme button (50) */
+  }
+  .grid { --cols: 2; }
+}
+
+/* Mobile (mobile.png, 412px): 1 column */
+@media (max-width: 599px) {
+  .page {
+    --pad-top: 16px;
+    --pad-x: 16px;
+    --pad-bottom: 16px;
+    --gap-grid: 40px;
+    --gap-dock: 32px;
+  }
+  .grid { --cols: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-btn { animation: none; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+}
+
+/* ==========================================================================
+   Lightbox (PhotoSwipe) additions
+   ========================================================================== */
+.pswp {
+  --pswp-bg: #0f1010;
+  font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Caption in the top bar: project title + optional description */
+.pswp__caption-bar {
+  flex: 1 1 auto;
+  min-width: 0;
+  align-self: center;
+  margin-top: 0;
+  padding: 0 12px;
+  color: #f9f9fa;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.pswp__caption-title { font-weight: 500; }
+.pswp__caption-desc { opacity: 0.65; margin-left: 8px; }
+
+/* Thumbnail strip */
+.pswp__thumbs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+}
+.pswp__thumbs::-webkit-scrollbar { display: none; }
+
+.pswp__thumb {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 48px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #2a2c30;
+  opacity: 0.45;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: opacity 0.15s ease, outline-color 0.15s ease;
+}
+/* Auto margins centre the strip when it fits and still allow scrolling when it does not. */
+.pswp__thumb:first-child { margin-left: auto; }
+.pswp__thumb:last-child { margin-right: auto; }
+.pswp__thumb:hover { opacity: 0.8; }
+.pswp__thumb.is-active { opacity: 1; outline-color: #f9f9fa; }
+.pswp__thumb:focus-visible { outline-color: var(--focus); }
+.pswp__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+@media (max-width: 599px) {
+  .pswp__thumb { width: 52px; height: 40px; }
+  .pswp__thumbs { padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
+}
