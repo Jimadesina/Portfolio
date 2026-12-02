@@ -1,8 +1,9 @@
 /* ==========================================================================
    Tokens (values from the Figma file)
    ========================================================================== */
+/* Light theme: values from the Figma frame "Portfolio/web-2" (Design_playground). */
 :root {
-  --bg: #f9f9fa;
+  --bg: #f0f2fb;
   --text: #0f1010;
   --text-2: #54565c;
   --text-3: #7f828a;
@@ -10,14 +11,14 @@
   --pill-bg: #ffffff;
   --pill-border: #e6e9f0;
   --icon: #7f828a;
-  --icon-active: #0f1010;
-  --icon-hover-bg: #ebeef5;
-  --btn-bg: #0f1010;
-  --btn-text: #f9f9fa;
-  --btn-border: transparent;
-  --tooltip-bg: #1c1d1f;
-  --tooltip-text: #f9f9fa;
-  --tooltip-border: transparent;
+  --icon-active: #141b34;
+  --icon-hover-bg: #f0f2fb;
+  --btn-bg: #ffffff;
+  --btn-text: #1c1d1f;
+  --btn-border: #e6e9f0;
+  --tooltip-bg: #ffffff;
+  --tooltip-text: #1c1d1f;
+  --tooltip-border: #e6e9f0;
   --focus: #0076ff;
 
   --radius-card: 16px;
