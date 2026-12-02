@@ -14,8 +14,10 @@
   --icon-hover-bg: #ebeef5;
   --btn-bg: #0f1010;
   --btn-text: #f9f9fa;
+  --btn-border: transparent;
   --tooltip-bg: #1c1d1f;
   --tooltip-text: #f9f9fa;
+  --tooltip-border: transparent;
   --focus: #0076ff;
 
   --radius-card: 16px;
@@ -29,40 +31,44 @@
   color-scheme: light;
 }
 
-/* Dark theme (no dark frame in Figma: a palette derived from the light one). */
+/* Dark theme: values from the Figma frame "Portfolio/web-4". */
 :root[data-theme="dark"] {
-  --bg: #0f1010;
-  --text: #f9f9fa;
-  --text-2: #a3a6ad;
-  --text-3: #7f828a;
-  --card: #1d222c;
-  --pill-bg: #18191b;
-  --pill-border: #2a2c30;
-  --icon: #8b8e96;
-  --icon-active: #f9f9fa;
-  --icon-hover-bg: #2a2d33;
-  --btn-bg: #f9f9fa;
-  --btn-text: #0f1010;
-  --tooltip-bg: #f9f9fa;
-  --tooltip-text: #0f1010;
+  --bg: #202122;
+  --text: #e2e3e9;
+  --text-2: #74777a;
+  --text-3: #74777a;
+  --card: #dce3f1;
+  --pill-bg: #3c3d3e;
+  --pill-border: #494b50;
+  --icon: #919199;
+  --icon-active: #e2e3e9;
+  --icon-hover-bg: #202122;
+  --btn-bg: #3c3d3e;
+  --btn-text: #e2e3e9;
+  --btn-border: #494b50;
+  --tooltip-bg: #3c3d3e;
+  --tooltip-text: #ffffff;
+  --tooltip-border: #494b50;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f1010;
-    --text: #f9f9fa;
-    --text-2: #a3a6ad;
-    --text-3: #7f828a;
-    --card: #1d222c;
-    --pill-bg: #18191b;
-    --pill-border: #2a2c30;
-    --icon: #8b8e96;
-    --icon-active: #f9f9fa;
-    --icon-hover-bg: #2a2d33;
-    --btn-bg: #f9f9fa;
-    --btn-text: #0f1010;
-    --tooltip-bg: #f9f9fa;
-    --tooltip-text: #0f1010;
+    --bg: #202122;
+    --text: #e2e3e9;
+    --text-2: #74777a;
+    --text-3: #74777a;
+    --card: #dce3f1;
+    --pill-bg: #3c3d3e;
+    --pill-border: #494b50;
+    --icon: #919199;
+    --icon-active: #e2e3e9;
+    --icon-hover-bg: #202122;
+    --btn-bg: #3c3d3e;
+    --btn-text: #e2e3e9;
+    --btn-border: #494b50;
+    --tooltip-bg: #3c3d3e;
+    --tooltip-text: #ffffff;
+    --tooltip-border: #494b50;
     color-scheme: dark;
   }
 }
@@ -140,7 +146,7 @@ a { color: inherit; }
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 16px;
+  gap: 24px;
   min-width: 0;
 }
 
@@ -166,7 +172,7 @@ a { color: inherit; }
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 12px;
   width: 260px;
   max-width: 100%;
 }
@@ -203,7 +209,6 @@ a { color: inherit; }
 }
 
 .bio-toggle {
-  margin-top: 6px;              /* + 6px flex gap = 12px, as in the reference */
   font-size: 15px;
   line-height: 21px;
   color: var(--text-2);
@@ -274,6 +279,7 @@ a { color: inherit; }
   padding: 10px 16px;
   border-radius: var(--radius-pill);
   background: var(--btn-bg);
+  box-shadow: inset 0 0 0 1px var(--btn-border);
   color: var(--btn-text);
   font-size: 13px;
   line-height: 15.6px;
@@ -295,7 +301,7 @@ a { color: inherit; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   width: 50px;
 }
 
@@ -345,9 +351,10 @@ a { color: inherit; }
   display: flex;
   align-items: center;
   height: 36px;
-  padding: 0 16px;
+  padding: 0 12px;
   border-radius: var(--radius-pill);
   background: var(--tooltip-bg);
+  box-shadow: inset 0 0 0 1px var(--tooltip-border);
   color: var(--tooltip-text);
   font-size: 13px;
   line-height: 15.6px;
@@ -386,7 +393,7 @@ a { color: inherit; }
     --pad-bottom: 40px;
     --gap-grid: 64px;
     --gap-dock: 56px;
-    --dock-h: 242px;               /* full social pill (176) + 16 + theme button (50) */
+    --dock-h: 238px;               /* full social pill (176) + 12 + theme button (50) */
 
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -447,7 +454,7 @@ a { color: inherit; }
     --pad-bottom: 40px;
     --gap-grid: 40px;
     --gap-dock: 40px;
-    --dock-h: 116px;               /* mailbox (50) + 16 + theme button (50) */
+    --dock-h: 112px;               /* mailbox (50) + 12 + theme button (50) */
   }
   .grid { --cols: 2; }
 }
