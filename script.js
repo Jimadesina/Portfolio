@@ -202,17 +202,50 @@
     });
   }
 
+  function openThemeMenu() {
+    if (dockState.themeOpen) return;
+    dockState.themeOpen = true;
+    dockState.socialOpen = false;
+    renderDock();
+  }
+
+  function closeThemeMenu() {
+    if (!dockState.themeOpen) return;
+    dockState.themeOpen = false;
+    renderDock();
+  }
+
+  // Mouse: the menu opens on hover and closes shortly after the pointer leaves.
+  // The short delay stops it flickering while the pill grows and the pointer crosses its edge.
+  var hoverOpen = false;
+  var closeTimer = 0;
+
+  themePill.addEventListener("pointerenter", function (e) {
+    if (e.pointerType !== "mouse") return;
+    clearTimeout(closeTimer);
+    hoverOpen = true;
+    openThemeMenu();
+  });
+  themePill.addEventListener("pointerleave", function (e) {
+    if (e.pointerType !== "mouse" || !hoverOpen) return;
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(function () {
+      hoverOpen = false;
+      closeThemeMenu();
+    }, 150);
+  });
+
+  // Touch and keyboard (no hover): tap / Enter opens the menu, choosing a mode closes it.
   themeButtons.forEach(function (b) {
     b.addEventListener("click", function () {
       if (!dockState.themeOpen) {
-        // Closed: only the current mode's button is visible; clicking it opens the menu.
-        dockState.themeOpen = true;
-        dockState.socialOpen = false;
-      } else {
-        applyTheme(b.dataset.themeValue);
-        dockState.themeOpen = false;
+        openThemeMenu();
+        return;
       }
-      renderDock();
+      applyTheme(b.dataset.themeValue);
+      // With a mouse the menu stays open until the pointer leaves, so the new choice is visible.
+      if (!hoverOpen) closeThemeMenu();
+      else renderDock();
     });
   });
 
