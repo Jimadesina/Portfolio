@@ -14,8 +14,9 @@
   var smallScreen = window.matchMedia("(max-width: 899px)");
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  var EASE_ARRIVE = "cubic-bezier(0.25, 0.8, 0.25, 1)";
-  var EASE_TRAVEL = "cubic-bezier(0.45, 0, 0.1, 1)";
+  // Keep in step with --ease-arrive / --ease-travel in styles.css.
+  var EASE_ARRIVE = "cubic-bezier(0.23, 1, 0.32, 1)";
+  var EASE_TRAVEL = "cubic-bezier(0.77, 0, 0.175, 1)";
 
   function animationsAllowed() {
     return !reduceMotion.matches && typeof Element.prototype.animate === "function";
@@ -110,7 +111,12 @@
   layoutGrid(true);
 
   // Entrance: each card rises into place the first time it scrolls into view.
-  // Cards that enter together stagger 100ms apart, in reading order.
+  // Cards that enter together stagger in reading order with gaps that shrink
+  // (110, 90, 70, 50ms...), so the group reads as one wave and the last card
+  // never waits long. The first batch on load starts just after the name.
+  var STAGGER = [0, 110, 200, 270, 320, 360, 390];
+  var firstBatch = true;
+
   (function revealCards() {
     if (!animationsAllowed() || !("IntersectionObserver" in window)) return;
     grid.classList.add("is-revealing");
@@ -120,12 +126,15 @@
 
     function flush() {
       flushQueued = false;
+      var base = firstBatch ? 140 : 0;
+      firstBatch = false;
       pending.sort(function (a, b) {
         var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
         return (ra.top - rb.top) || (ra.left - rb.left);
       });
       pending.forEach(function (card, i) {
-        card.style.setProperty("--i", String(i));
+        var delay = STAGGER[Math.min(i, STAGGER.length - 1)];
+        card.style.setProperty("--delay", base + delay + "ms");
         card.classList.add("is-in");
       });
       pending = [];
@@ -169,6 +178,8 @@
   var bioAnim = null;
 
   // Only the word that changes moves: "more" rolls up and out, "less" rolls in from below.
+  // A touch of blur blends the two words so the swap reads as one change, not two.
+  // Exit is shorter than entry, and both start fast (never ease-in).
   function rollWord(text) {
     if (!animationsAllowed()) {
       bioWord.textContent = text;
@@ -176,15 +187,21 @@
     }
     bioWord.getAnimations().forEach(function (a) { a.cancel(); });
     var out = bioWord.animate(
-      [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-6px)" }],
-      { duration: 110, easing: "ease-in", fill: "forwards" }
+      [
+        { opacity: 1, transform: "none", filter: "blur(0)" },
+        { opacity: 0, transform: "translateY(-5px)", filter: "blur(2px)" }
+      ],
+      { duration: 100, easing: EASE_ARRIVE, fill: "forwards" }
     );
     out.onfinish = function () {
       bioWord.textContent = text;
       out.cancel();
       bioWord.animate(
-        [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
-        { duration: 220, easing: EASE_ARRIVE }
+        [
+          { opacity: 0, transform: "translateY(5px)", filter: "blur(2px)" },
+          { opacity: 1, transform: "none", filter: "blur(0)" }
+        ],
+        { duration: 200, easing: EASE_ARRIVE }
       );
     };
   }
@@ -204,7 +221,7 @@
     bio.style.overflow = "hidden";
     bioAnim = bio.animate(
       [{ height: from + "px", maxHeight: from + "px" }, { height: to + "px", maxHeight: to + "px" }],
-      { duration: 420, easing: EASE_TRAVEL }
+      { duration: 340, easing: EASE_TRAVEL }   // matches the fade in styles.css
     );
     bioAnim.onfinish = bioAnim.oncancel = function () {
       bio.style.overflow = "";
@@ -241,6 +258,29 @@
   var themePill = dock.querySelector(".pill--theme");
   var themeButtons = Array.prototype.slice.call(themePill.querySelectorAll("[data-theme-value]"));
   var dockState = { socialOpen: false, themeOpen: false };
+
+  // Tooltips: the first one waits 250ms (CSS) so a pointer passing through doesn't flash
+  // labels. Once one has shown, the dock is "warm": moving to a neighbour swaps labels
+  // instantly. It cools 300ms after the pointer leaves the icons.
+  (function tooltipWarmth() {
+    var warmTimer = 0;
+    var coolTimer = 0;
+    dock.addEventListener("pointerover", function (e) {
+      if (e.pointerType !== "mouse" || !e.target.closest(".icon-btn")) return;
+      clearTimeout(coolTimer);
+      if (dock.classList.contains("is-tooltip-warm")) return;
+      clearTimeout(warmTimer);
+      warmTimer = setTimeout(function () { dock.classList.add("is-tooltip-warm"); }, 400);
+    });
+    dock.addEventListener("pointerout", function (e) {
+      if (e.pointerType !== "mouse") return;
+      var to = e.relatedTarget;
+      if (to && to.closest && to.closest(".icon-btn")) return; // moving between icons
+      clearTimeout(warmTimer);
+      clearTimeout(coolTimer);
+      coolTimer = setTimeout(function () { dock.classList.remove("is-tooltip-warm"); }, 300);
+    });
+  })();
 
   function dockTarget() {
     // Social pill shrinks to the mailbox button while the theme menu is open (web-2-1.png),

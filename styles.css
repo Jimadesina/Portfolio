@@ -29,9 +29,12 @@
   --card-short: 200px;
   --grid-gap: 16px;
 
-  /* Motion (stageshow's two curves): arriving from nowhere, and travelling between places */
-  --ease-arrive: cubic-bezier(0.25, 0.8, 0.25, 1);
-  --ease-travel: cubic-bezier(0.45, 0, 0.1, 1);
+  /* Motion: a strong ease-out for things arriving or leaving, a strong ease-in-out for
+     things moving or resizing on screen (emil-design-eng). Never ease-in on UI. */
+  --ease-arrive: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-travel: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 160ms;
+  --dur-tooltip: 150ms;
 
   color-scheme: light;
 }
@@ -101,6 +104,12 @@ h1, h2, p { margin: 0; }
 img, svg { display: block; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 a { color: inherit; }
+/* Touch: no grey flash on tap, no double-tap-zoom delay, no text selection on long-press. */
+a, button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: none; }
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
@@ -213,7 +222,7 @@ a { color: inherit; }
   background: linear-gradient(180deg, transparent 0%, var(--bg) 105.06%);
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.3s var(--ease-arrive);
+  transition: opacity 340ms var(--ease-travel);   /* same timing family as the height morph */
 }
 .bio.is-collapsed::after { opacity: 1; }
 
@@ -224,8 +233,11 @@ a { color: inherit; }
   line-height: 21px;
   color: var(--text-2);
   border-radius: 4px;
+  transition: color 150ms ease;
 }
-.bio-toggle:hover { color: var(--text); }
+@media (hover: hover) and (pointer: fine) {
+  .bio-toggle:hover { color: var(--text); }
+}
 
 .profile__footer {
   font-size: 13px;
@@ -262,34 +274,35 @@ a { color: inherit; }
   overflow: hidden;
   background: var(--card);
   cursor: zoom-in;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.15s var(--ease-arrive);
+  transition: transform var(--dur-press) var(--ease-arrive);
 }
 .card--short { height: var(--card-short); }
 .card img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.6s var(--ease-arrive);
+  transition: transform 500ms var(--ease-arrive);
 }
 
-/* Press: a quick, small give under the pointer before the lightbox opens */
-.card:active { transform: scale(0.985); }
+/* Press: a quick, small give under the pointer before the lightbox opens.
+   Big surfaces need less scale than buttons to read as the same press. */
+.card:active { transform: scale(0.98); }
 
-/* Hover (mouse only): the image eases in slightly inside its fixed frame */
-@media (hover: hover) {
+/* Hover (fine pointers only, so a tap never leaves a card stuck zoomed) */
+@media (hover: hover) and (pointer: fine) {
   .card:hover img { transform: scale(1.035); }
 }
 
-/* Entrance: cards rise into place as they scroll into view (script.js adds .is-in).
+/* Entrance: cards rise into place as they scroll into view (script.js adds .is-in and
+   a per-card --delay). Delays shrink down the group, so it reads as a wave, not a metronome.
    They are opaque within the first third, so a card never reads as a ghost. */
 .grid.is-revealing .card:not(.is-in) { opacity: 0; }
 .card.is-in:not(.is-done) {
-  animation: card-in 0.9s var(--ease-arrive) backwards;
-  animation-delay: calc(var(--i, 0) * 100ms);
+  animation: card-in 650ms var(--ease-arrive) backwards;
+  animation-delay: var(--delay, 0ms);
 }
 @keyframes card-in {
-  0%   { opacity: 0; transform: translateY(28px); }
+  0%   { opacity: 0; transform: translateY(20px); }
   35%  { opacity: 1; }
   100% { opacity: 1; transform: none; }
 }
@@ -320,9 +333,12 @@ a { color: inherit; }
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
-  transition: opacity 0.15s ease;
+  transition: opacity 150ms ease, transform var(--dur-press) var(--ease-arrive);
 }
-.book-btn:hover { opacity: 0.85; }
+.book-btn:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .book-btn:hover { opacity: 0.85; }
+}
 
 .dock-slot {
   position: sticky;
@@ -362,13 +378,14 @@ a { color: inherit; }
   border-radius: 50%;
   color: var(--icon);
   text-decoration: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 150ms ease, color 150ms ease, transform var(--dur-press) var(--ease-arrive);
   /* Appearing icons arrive just after their pill starts to grow (content after container). */
-  animation: pop-in 0.22s var(--ease-arrive) 0.06s backwards;
+  animation: pop-in 220ms var(--ease-arrive) 60ms backwards;
 }
-/* Leaving icons fade out before the pill shrinks around them. */
+.icon-btn:active { transform: scale(0.94); }
+/* Leaving icons fade out (faster than they came in) before the pill shrinks around them. */
 .icon-btn.is-leaving {
-  animation: pop-out 0.12s ease forwards;
+  animation: pop-out 120ms var(--ease-arrive) forwards;
   pointer-events: none;
 }
 
@@ -387,7 +404,8 @@ a { color: inherit; }
   position: absolute;
   right: calc(100% + 13px);       /* 5px icon inset + 8px gap */
   top: 50%;
-  transform: translate(4px, -50%);
+  transform: translate(4px, -50%) scale(0.97);
+  transform-origin: right center;   /* grows out of the icon it labels */
   display: flex;
   align-items: center;
   height: 36px;
@@ -403,32 +421,51 @@ a { color: inherit; }
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.15s ease, transform 0.15s var(--ease-arrive), visibility 0.15s;
+  /* Hiding: quick, no wait */
+  transition:
+    opacity 100ms var(--ease-arrive),
+    transform 100ms var(--ease-arrive),
+    visibility 0s 100ms;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .icon-btn:hover {
     background: var(--icon-hover-bg);
     color: var(--icon-active);
   }
-  .icon-btn:hover .tooltip,
-  .icon-btn:focus-visible .tooltip {
+  .icon-btn:hover .tooltip {
     opacity: 1;
     visibility: visible;
     transform: translate(0, -50%);
+    /* Showing: a short wait, so sweeping across the dock doesn't flash every label */
+    transition:
+      opacity var(--dur-tooltip) var(--ease-arrive) 250ms,
+      transform var(--dur-tooltip) var(--ease-arrive) 250ms,
+      visibility 0s 250ms;
   }
+  /* Once one tooltip has shown, its neighbours appear instantly (script.js sets this). */
+  .dock.is-tooltip-warm .tooltip { transition: none; }
+}
+/* Keyboard focus: show the label straight away */
+.icon-btn:focus-visible .tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+  transition: opacity var(--dur-tooltip) var(--ease-arrive), transform var(--dur-tooltip) var(--ease-arrive);
 }
 
 @keyframes pop-in {
-  from { opacity: 0; transform: scale(0.8); }
+  from { opacity: 0; transform: scale(0.9); }
 }
 @keyframes pop-out {
-  to { opacity: 0; transform: scale(0.8); }
+  to { opacity: 0; transform: scale(0.9); }
 }
 
 /* ==========================================================================
    Page entrance: profile in reading order, then the rail. Cards are handled above.
    ========================================================================== */
+/* The name leads and travels furthest; supporting pieces travel less; chrome (button,
+   footer) only fades. Gaps shrink down the column so it reads as one wave. */
 .avatar,
 .profile__name,
 .bio,
@@ -436,20 +473,22 @@ a { color: inherit; }
 .book-btn,
 .dock,
 .profile__footer {
-  animation: enter 0.8s var(--ease-arrive) backwards;
-  animation-delay: calc(var(--enter, 0) * 60ms + 60ms);
+  animation: enter 600ms var(--ease-arrive) backwards;
+  animation-delay: var(--enter-delay, 0ms);
 }
-.avatar          { --enter: 0; }
-.profile__name   { --enter: 1; }
-.book-btn        { --enter: 1; }
-.bio             { --enter: 2; }
-.bio-toggle      { --enter: 3; }
-.dock            { --enter: 6; }
-.profile__footer { --enter: 7; }
+.avatar          { --enter-delay:  40ms; --rise: 8px; }
+.profile__name   { --enter-delay:  90ms; --rise: 12px; }
+.book-btn        { --enter-delay: 120ms; --rise: 0px; }
+.bio             { --enter-delay: 160ms; --rise: 8px; }
+.bio-toggle      { --enter-delay: 210ms; --rise: 6px; }
+.dock            { --enter-delay: 260ms; --rise: 6px; }
+.profile__footer { --enter-delay: 290ms; --rise: 0px; }
 
 @keyframes enter {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(var(--rise, 8px)); }
 }
+@keyframes fade-in  { from { opacity: 0; } }
+@keyframes fade-out { to   { opacity: 0; } }
 
 /* Theme switch: a short crossfade of the whole page (View Transitions, where supported).
    The overlay lets the pointer through, so the hover menu doesn't close mid-fade. */
@@ -549,13 +588,24 @@ a { color: inherit; }
   .grid { --cols: 1; }
 }
 
+/* Reduced motion: fewer and gentler, not none. Movement goes; short fades that explain
+   what appeared or changed stay, without staggers. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation: none !important;
-    transition-duration: 0.01ms !important;
-  }
+  .avatar,
+  .profile__name,
+  .bio,
+  .bio-toggle,
+  .book-btn,
+  .dock,
+  .profile__footer { animation: fade-in 200ms ease backwards; }
+  .icon-btn { animation: fade-in 150ms ease backwards; }
+  .icon-btn.is-leaving { animation: fade-out 100ms ease forwards; }
   .card:active,
-  .card:hover img { transform: none; }
+  .card:hover img,
+  .book-btn:active,
+  .icon-btn:active { transform: none; }
+  .tooltip,
+  .icon-btn:hover .tooltip { transform: translate(0, -50%); }
 }
 
 /* ==========================================================================
@@ -613,12 +663,15 @@ a { color: inherit; }
   opacity: 0.45;
   outline: 2px solid transparent;
   outline-offset: 2px;
-  transition: opacity 0.15s ease, outline-color 0.15s ease;
+  transition: opacity 150ms ease, outline-color 150ms ease, transform var(--dur-press) var(--ease-arrive);
 }
+.pswp__thumb:active { transform: scale(0.95); }
 /* Auto margins centre the strip when it fits and still allow scrolling when it does not. */
 .pswp__thumb:first-child { margin-left: auto; }
 .pswp__thumb:last-child { margin-right: auto; }
-.pswp__thumb:hover { opacity: 0.8; }
+@media (hover: hover) and (pointer: fine) {
+  .pswp__thumb:hover { opacity: 0.8; }
+}
 .pswp__thumb.is-active { opacity: 1; outline-color: #f9f9fa; }
 .pswp__thumb:focus-visible { outline-color: var(--focus); }
 .pswp__thumb img {
