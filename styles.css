@@ -28,6 +28,10 @@
   --card-short: 200px;
   --grid-gap: 16px;
 
+  /* Motion (stageshow's two curves): arriving from nowhere, and travelling between places */
+  --ease-arrive: cubic-bezier(0.25, 0.8, 0.25, 1);
+  --ease-travel: cubic-bezier(0.45, 0, 0.1, 1);
+
   color-scheme: light;
 }
 
@@ -193,20 +197,26 @@ a { color: inherit; }
 }
 .bio p + p { margin-top: 21px; }
 
-/* Collapsed: 79px tall with a fade, as in the Figma "Collapse" variant. */
+/* Collapsed: 79px tall with a fade, as in the Figma "Collapse" variant.
+   The fade stays in the DOM and eases out/in as the bio opens and closes. */
 .bio.is-collapsed {
   max-height: 79px;
   overflow: hidden;
   cursor: pointer;
 }
-.bio.is-collapsed::after {
+.bio::after {
   content: "";
   position: absolute;
   inset: auto 0 0 0;
   height: 79px;
   background: linear-gradient(180deg, transparent 0%, var(--bg) 105.06%);
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s var(--ease-arrive);
 }
+.bio.is-collapsed::after { opacity: 1; }
+
+.bio-toggle__word { display: inline-block; }
 
 .bio-toggle {
   font-size: 15px;
@@ -252,12 +262,35 @@ a { color: inherit; }
   background: var(--card);
   cursor: zoom-in;
   -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s var(--ease-arrive);
 }
 .card--short { height: var(--card-short); }
 .card img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.6s var(--ease-arrive);
+}
+
+/* Press: a quick, small give under the pointer before the lightbox opens */
+.card:active { transform: scale(0.985); }
+
+/* Hover (mouse only): the image eases in slightly inside its fixed frame */
+@media (hover: hover) {
+  .card:hover img { transform: scale(1.035); }
+}
+
+/* Entrance: cards rise into place as they scroll into view (script.js adds .is-in).
+   They are opaque within the first third, so a card never reads as a ghost. */
+.grid.is-revealing .card:not(.is-in) { opacity: 0; }
+.card.is-in:not(.is-done) {
+  animation: card-in 0.9s var(--ease-arrive) backwards;
+  animation-delay: calc(var(--i, 0) * 100ms);
+}
+@keyframes card-in {
+  0%   { opacity: 0; transform: translateY(28px); }
+  35%  { opacity: 1; }
+  100% { opacity: 1; transform: none; }
 }
 
 /* --- Right rail: Book a call + dock --- */
@@ -329,7 +362,13 @@ a { color: inherit; }
   color: var(--icon);
   text-decoration: none;
   transition: background-color 0.15s ease, color 0.15s ease;
-  animation: pop-in 0.18s ease;
+  /* Appearing icons arrive just after their pill starts to grow (content after container). */
+  animation: pop-in 0.22s var(--ease-arrive) 0.06s backwards;
+}
+/* Leaving icons fade out before the pill shrinks around them. */
+.icon-btn.is-leaving {
+  animation: pop-out 0.12s ease forwards;
+  pointer-events: none;
 }
 
 /* Hidden items inside the pills */
@@ -347,7 +386,7 @@ a { color: inherit; }
   position: absolute;
   right: calc(100% + 13px);       /* 5px icon inset + 8px gap */
   top: 50%;
-  transform: translateY(-50%);
+  transform: translate(4px, -50%);
   display: flex;
   align-items: center;
   height: 36px;
@@ -363,7 +402,7 @@ a { color: inherit; }
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.15s ease, visibility 0.15s;
+  transition: opacity 0.15s ease, transform 0.15s var(--ease-arrive), visibility 0.15s;
 }
 
 @media (hover: hover) {
@@ -375,11 +414,49 @@ a { color: inherit; }
   .icon-btn:focus-visible .tooltip {
     opacity: 1;
     visibility: visible;
+    transform: translate(0, -50%);
   }
 }
 
 @keyframes pop-in {
   from { opacity: 0; transform: scale(0.8); }
+}
+@keyframes pop-out {
+  to { opacity: 0; transform: scale(0.8); }
+}
+
+/* ==========================================================================
+   Page entrance: profile in reading order, then the rail. Cards are handled above.
+   ========================================================================== */
+.avatar,
+.profile__name,
+.bio,
+.bio-toggle,
+.book-btn,
+.dock,
+.profile__footer {
+  animation: enter 0.8s var(--ease-arrive) backwards;
+  animation-delay: calc(var(--enter, 0) * 60ms + 60ms);
+}
+.avatar          { --enter: 0; }
+.profile__name   { --enter: 1; }
+.book-btn        { --enter: 1; }
+.bio             { --enter: 2; }
+.bio-toggle      { --enter: 3; }
+.dock            { --enter: 6; }
+.profile__footer { --enter: 7; }
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+/* Theme switch: a short crossfade of the whole page (View Transitions, where supported).
+   The overlay lets the pointer through, so the hover menu doesn't close mid-fade. */
+::view-transition { pointer-events: none; }
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.25s;
+  animation-timing-function: ease;
 }
 
 /* ==========================================================================
@@ -472,8 +549,12 @@ a { color: inherit; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .icon-btn { animation: none; }
-  *, *::before, *::after { transition-duration: 0.01ms !important; }
+  *, *::before, *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .card:active,
+  .card:hover img { transform: none; }
 }
 
 /* ==========================================================================

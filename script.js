@@ -4,6 +4,7 @@
   - "Show more / Show less" for the bio
   - Social dock + theme switcher (System / Dark / Light)
   - PhotoSwipe lightbox with zoom-from-card and a thumbnail strip
+  - Motion: card entrance on scroll, bio height, dock pill morphs, theme crossfade
 */
 (function () {
   "use strict";
@@ -11,6 +12,14 @@
   var root = document.documentElement;
   var grid = document.getElementById("grid");
   var smallScreen = window.matchMedia("(max-width: 899px)");
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  var EASE_ARRIVE = "cubic-bezier(0.25, 0.8, 0.25, 1)";
+  var EASE_TRAVEL = "cubic-bezier(0.45, 0, 0.1, 1)";
+
+  function animationsAllowed() {
+    return !reduceMotion.matches && typeof Element.prototype.animate === "function";
+  }
 
   /* ------------------------------------------------------------------------
      1. Project data
@@ -100,6 +109,50 @@
 
   layoutGrid(true);
 
+  // Entrance: each card rises into place the first time it scrolls into view.
+  // Cards that enter together stagger 100ms apart, in reading order.
+  (function revealCards() {
+    if (!animationsAllowed() || !("IntersectionObserver" in window)) return;
+    grid.classList.add("is-revealing");
+
+    var pending = [];
+    var flushQueued = false;
+
+    function flush() {
+      flushQueued = false;
+      pending.sort(function (a, b) {
+        var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        return (ra.top - rb.top) || (ra.left - rb.left);
+      });
+      pending.forEach(function (card, i) {
+        card.style.setProperty("--i", String(i));
+        card.classList.add("is-in");
+      });
+      pending = [];
+    }
+
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        observer.unobserve(entry.target);
+        pending.push(entry.target);
+      });
+      if (pending.length && !flushQueued) {
+        flushQueued = true;
+        requestAnimationFrame(flush);
+      }
+    }, { rootMargin: "0px 0px -40px 0px" });
+
+    cards.forEach(function (card) {
+      observer.observe(card);
+      // Once it has landed, drop the animation so moving the card between
+      // columns (on resize) never replays it.
+      card.addEventListener("animationend", function (e) {
+        if (e.animationName === "card-in") card.classList.add("is-done");
+      });
+    });
+  })();
+
   var resizeFrame = 0;
   window.addEventListener("resize", function () {
     cancelAnimationFrame(resizeFrame);
@@ -112,11 +165,51 @@
 
   var bio = document.getElementById("bio");
   var bioToggle = document.querySelector(".bio-toggle");
+  var bioWord = bioToggle.querySelector(".bio-toggle__word");
+  var bioAnim = null;
+
+  // Only the word that changes moves: "more" rolls up and out, "less" rolls in from below.
+  function rollWord(text) {
+    if (!animationsAllowed()) {
+      bioWord.textContent = text;
+      return;
+    }
+    bioWord.getAnimations().forEach(function (a) { a.cancel(); });
+    var out = bioWord.animate(
+      [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-6px)" }],
+      { duration: 110, easing: "ease-in", fill: "forwards" }
+    );
+    out.onfinish = function () {
+      bioWord.textContent = text;
+      out.cancel();
+      bioWord.animate(
+        [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
+        { duration: 220, easing: EASE_ARRIVE }
+      );
+    };
+  }
 
   function setBio(expanded) {
+    var from = bio.getBoundingClientRect().height;
+    if (bioAnim) bioAnim.cancel();
+
     bio.classList.toggle("is-collapsed", !expanded);
     bioToggle.setAttribute("aria-expanded", String(expanded));
-    bioToggle.textContent = expanded ? "Show less" : "Show more";
+    rollWord(expanded ? "less" : "more");
+
+    if (!animationsAllowed()) return;
+    // The bio's height travels between its collapsed and full size; the fade eases with it (CSS).
+    var to = bio.getBoundingClientRect().height;
+    if (Math.abs(to - from) < 1) return;
+    bio.style.overflow = "hidden";
+    bioAnim = bio.animate(
+      [{ height: from + "px", maxHeight: from + "px" }, { height: to + "px", maxHeight: to + "px" }],
+      { duration: 420, easing: EASE_TRAVEL }
+    );
+    bioAnim.onfinish = bioAnim.oncancel = function () {
+      bio.style.overflow = "";
+      bioAnim = null;
+    };
   }
 
   // If the bio is short enough to fit, there is nothing to expand.
@@ -143,24 +236,89 @@
 
   var dock = document.getElementById("dock");
   var mailLink = dock.querySelector('[data-role="mail"]');
+  var socialPill = dock.querySelector(".pill--social");
+  var socialButtons = Array.prototype.slice.call(socialPill.querySelectorAll('[data-role="social"]'));
   var themePill = dock.querySelector(".pill--theme");
   var themeButtons = Array.prototype.slice.call(themePill.querySelectorAll("[data-theme-value]"));
   var dockState = { socialOpen: false, themeOpen: false };
 
-  function renderDock() {
+  function dockTarget() {
     // Social pill shrinks to the mailbox button while the theme menu is open (web-2-1.png),
     // and on tablet/mobile until the mailbox is tapped (tab.png, mobile.png).
-    var collapsed = dockState.themeOpen || (smallScreen.matches && !dockState.socialOpen);
-    dock.classList.toggle("is-social-collapsed", collapsed);
-    themePill.classList.toggle("is-open", dockState.themeOpen);
+    return {
+      collapsed: dockState.themeOpen || (smallScreen.matches && !dockState.socialOpen),
+      themeOpen: dockState.themeOpen
+    };
+  }
 
-    if (smallScreen.matches) mailLink.setAttribute("aria-expanded", String(!collapsed));
+  function applyDock(t) {
+    dock.classList.toggle("is-social-collapsed", t.collapsed);
+    themePill.classList.toggle("is-open", t.themeOpen);
+
+    if (smallScreen.matches) mailLink.setAttribute("aria-expanded", String(!t.collapsed));
     else mailLink.removeAttribute("aria-expanded");
 
     themeButtons.forEach(function (b) {
-      if (b.classList.contains("is-current")) b.setAttribute("aria-expanded", String(dockState.themeOpen));
+      if (b.classList.contains("is-current")) b.setAttribute("aria-expanded", String(t.themeOpen));
       else b.removeAttribute("aria-expanded");
     });
+  }
+
+  function isShown(el) { return el.offsetParent !== null; }
+
+  // Buttons that are on screen now but will be hidden by the target state.
+  function leavingButtons(t) {
+    var leaving = [];
+    socialButtons.forEach(function (b) { if (t.collapsed && isShown(b)) leaving.push(b); });
+    themeButtons.forEach(function (b) {
+      if (!t.themeOpen && !b.classList.contains("is-current") && isShown(b)) leaving.push(b);
+    });
+    return leaving;
+  }
+
+  // The pills' heights travel to their new size as one motion (FLIP), growing upwards
+  // from the dock's anchored bottom edge. Tooltips are clipped only while this runs.
+  function morphPills(change) {
+    var pills = [socialPill, themePill];
+    var before = pills.map(function (p) { return p.getBoundingClientRect().height; });
+    change();
+    pills.forEach(function (p, i) {
+      p.getAnimations().forEach(function (a) { a.cancel(); });
+      var after = p.getBoundingClientRect().height;
+      if (Math.abs(after - before[i]) < 1) return;
+      p.style.overflow = "hidden";
+      var anim = p.animate(
+        [{ height: before[i] + "px" }, { height: after + "px" }],
+        { duration: 280, easing: EASE_TRAVEL }
+      );
+      anim.onfinish = anim.oncancel = function () { p.style.overflow = ""; };
+    });
+  }
+
+  var dockSeq = 0;
+
+  function renderDock() {
+    var seq = ++dockSeq;
+    var t = dockTarget();
+    dock.querySelectorAll(".is-leaving").forEach(function (b) { b.classList.remove("is-leaving"); });
+
+    if (!animationsAllowed()) {
+      applyDock(t);
+      return;
+    }
+
+    // Nothing pops: icons that leave fade out first, then the pill closes around what stays.
+    var leaving = leavingButtons(t);
+    if (!leaving.length) {
+      morphPills(function () { applyDock(t); });
+      return;
+    }
+    leaving.forEach(function (b) { b.classList.add("is-leaving"); });
+    setTimeout(function () {
+      if (seq !== dockSeq) return; // a newer state took over
+      leaving.forEach(function (b) { b.classList.remove("is-leaving"); });
+      morphPills(function () { applyDock(t); });
+    }, 120);
   }
 
   function closeDockMenus() {
@@ -200,6 +358,16 @@
       b.classList.toggle("is-current", current);
       b.setAttribute("aria-pressed", String(current));
     });
+  }
+
+  // A chosen theme crossfades the whole page (~250ms) where View Transitions are supported;
+  // elsewhere, or with reduced motion, it switches instantly.
+  function switchTheme(theme) {
+    if (animationsAllowed() && typeof document.startViewTransition === "function") {
+      document.startViewTransition(function () { applyTheme(theme); });
+    } else {
+      applyTheme(theme);
+    }
   }
 
   function openThemeMenu() {
@@ -242,7 +410,7 @@
         openThemeMenu();
         return;
       }
-      applyTheme(b.dataset.themeValue);
+      switchTheme(b.dataset.themeValue);
       // With a mouse the menu stays open until the pointer leaves, so the new choice is visible.
       if (!hoverOpen) closeThemeMenu();
       else renderDock();
@@ -261,7 +429,7 @@
   });
 
   applyTheme(storedTheme());
-  renderDock();
+  applyDock(dockTarget()); // first paint: no morph
 
   /* ------------------------------------------------------------------------
      5. Lightbox (PhotoSwipe)
@@ -314,6 +482,12 @@
           right: small ? 0 : 72
         };
       }
+    });
+
+    // Zoom from the card's frame, not its image: the image may be mid hover-zoom,
+    // while the card's box is exactly the crop the slide opens from and closes back into.
+    lightbox.addFilter("thumbEl", function (thumbEl, data) {
+      return data.element || thumbEl;
     });
 
     lightbox.on("uiRegister", function () {
