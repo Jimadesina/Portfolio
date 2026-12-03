@@ -88,4 +88,4 @@ Search `index.html` for `TODO`:
 ## Change your bio or avatar
 
 - Bio and name: in `index.html`, inside `<aside class="profile">`.
-- Avatar: `images/profile/avatar.webp`, 400 × 500 (4:5). To change it, export a 4:5 portrait at that size, or ask Claude to convert one.
+- Avatar: `images/profile/avatar.webp`, a finished 224 × 224 tile (rounded corners and rim included, shown at 56px). To change it, export the tile the same way, or ask Claude to convert one.

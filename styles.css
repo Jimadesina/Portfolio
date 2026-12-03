@@ -175,14 +175,13 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   border-radius: var(--radius-avatar);
   overflow: hidden;
 }
+/* The portrait file is already the finished tile (224px square = 4x, rounded corners
+   and a thin #e6e9f0 rim baked in), so it fills the box as is, with no crop. */
 .avatar img {
   position: absolute;
-  left: -7.69px;
-  top: -10.87px;
-  width: 71.236px;
-  height: 89.067px;
-  max-width: none;
-  object-fit: cover;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   transition: filter 240ms var(--ease-arrive);
 }
 /* Hover: a light ordered dither (4×4 Bayer grid, 1px cells) over the portrait.
@@ -200,8 +199,8 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   transition: opacity 240ms var(--ease-arrive);
 }
 @media (hover: hover) and (pointer: fine) {
-  .avatar:hover::after { opacity: 0.28; }
-  .avatar:hover img { filter: contrast(1.08) saturate(1.05); }
+  .avatar:hover::after { opacity: 0.5; }
+  .avatar:hover img { filter: contrast(1.12) saturate(1.08); }
 }
 
 .profile__text {
@@ -273,6 +272,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   font-size: 13px;
   line-height: 15.6px;
   color: var(--text-3);
+  text-wrap: balance;   /* if it wraps, both lines carry words; "by Abubakri" is joined by &nbsp; */
 }
 
 /* --- Projects --- */
@@ -612,6 +612,25 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
     --dock-h: 112px;               /* mailbox (50) + 12 + theme button (50) */
   }
   .grid { --cols: 2; }
+
+  /* Tablet and mobile: the bio runs the full width of the project grid below it.
+     The intro spans both columns; "Book a call" overlaps its top-right corner, beside
+     the avatar, where the intro has no text. */
+  .profile__intro { grid-column: 1 / -1; grid-row: 1; }
+  .book-btn { grid-column: 2; grid-row: 1; }
+  .profile__text { width: 100%; }
+  .bio { max-width: none; }
+}
+
+/* Tablet only: a shorter, easier line. 480px sets
+     I design mobile apps, websites, and brands that bring together /
+     functionality, aesthetics, and business thinking.
+     My work is fueled by curiosity, a love for solving problems, and a /
+     commitment to creating products people genuinely enjoy using.
+   Measured in Geist 15px: 439–517px give these breaks; 480 is near the middle.
+   Mobile (below 600px) keeps the full width. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .bio { max-width: 480px; }
 }
 
 /* Mobile (mobile.png, 412px): 1 column */
