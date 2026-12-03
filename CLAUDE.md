@@ -50,6 +50,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 
 - `npm run build`: generate `media/` and `projects.js`.
 - `npm run build:site`: the same, plus assemble `_site/` for deploying.
+  - In `_site/index.html` only, the links to `styles.css`, `projects.js` and `script.js` get `?v=<content hash>`, so browsers fetch new files right after a deploy (Pages caches for 10 min). The source `index.html` keeps plain links. Add any new local CSS/JS file to the list in `versionAssets()`.
 - `npm run dev`: build, then serve on http://localhost:3000.
   - Don't restart the dev server after it gets killed for low memory unless the user asks.
 

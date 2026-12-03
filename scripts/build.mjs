@@ -25,11 +25,13 @@
 
   Usage:
     node scripts/build.mjs           generate media/ and projects.js (npm run build)
-    node scripts/build.mjs --site    also assemble the deployable site in _site/ (npm run build:site)
+    node scripts/build.mjs --site    also assemble the deployable site in _site/ (npm run build:site),
+                                     with ?v=<hash> on the CSS/JS links so deploys aren't hidden by the browser cache
 */
 import sharp from "sharp";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { createHash } from "node:crypto";
 
 const ROOT = process.cwd();
 const SRC = path.join(ROOT, "images");
@@ -155,6 +157,23 @@ async function buildSite() {
     await fs.cp(path.join(ROOT, item), path.join(SITE, item), { recursive: true });
   }
   await fs.writeFile(path.join(SITE, ".nojekyll"), "");   // GitHub Pages: serve files as they are
+  await versionAssets();
+}
+
+// GitHub Pages lets browsers cache files for 10 minutes or more, so after a deploy
+// visitors could keep the old CSS/JS. Tag each link with a hash of the file's
+// contents (styles.css -> styles.css?v=1a2b3c4d): the tag changes only when the
+// file does, so browsers fetch new files straight away and keep unchanged ones.
+async function versionAssets() {
+  const page = path.join(SITE, "index.html");
+  let html = await fs.readFile(page, "utf8");
+  for (const file of ["styles.css", "projects.js", "script.js"]) {
+    const hash = createHash("sha256").update(await fs.readFile(path.join(SITE, file))).digest("hex").slice(0, 8);
+    const ref = new RegExp(`((?:href|src)=")${file.replace(".", "\\.")}(")`, "g");
+    if (!ref.test(html)) throw new Error(`versionAssets: index.html has no link to ${file}`);
+    html = html.replace(ref, `$1${file}?v=${hash}$2`);
+  }
+  await fs.writeFile(page, html);
 }
 
 const projects = await buildProjects();
