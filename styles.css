@@ -617,71 +617,139 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 }
 
 /* ==========================================================================
-   Lightbox (PhotoSwipe) additions
+   Lightbox (PhotoSwipe), from the Figma frame "Portfolio/web-1" (node 304:31075).
+   The page stays faintly visible behind an 86% black, 8px blur backdrop.
+   Controls are the dark dock pills; the lightbox is dark in both themes.
    ========================================================================== */
 .pswp {
-  --pswp-bg: #0f1010;
+  --pswp-bg: #000;                       /* opacity 0.86 comes from bgOpacity in script.js */
+  --lb-pill-bg: #3c3d3e;
+  --lb-pill-border: #494b50;
+  --lb-hover-bg: #202122;
+  --lb-thumb-bg: #3e4043;
+  --lb-thumb-active: #5a5b5f;
+  --lb-inset: 40px;                      /* close and arrows sit 40px from the edges */
+  --lb-thumb: 80px;
+  --lb-thumb-radius: 16px;
+  --lb-thumb-gap: 16px;
+  --lb-strip-w: 464px;                   /* five thumbnails; the outer two fade out */
+  --lb-strip-bottom: 50px;
   font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
 }
-
-/* Caption in the top bar: project title + optional description */
-.pswp__caption-bar {
-  flex: 1 1 auto;
-  min-width: 0;
-  align-self: center;
-  margin-top: 0;
-  padding: 0 12px;
-  color: #f9f9fa;
-  font-size: 13px;
-  line-height: 18px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
+/* The blur sits on the root: PhotoSwipe's will-change/transform on .pswp stop its inner
+   layers from seeing the page. It eases in and out with the open/close zoom
+   (script.js toggles .is-blurred on PhotoSwipe's opening/closing events). */
+.pswp {
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+  transition:
+    -webkit-backdrop-filter var(--pswp-transition-duration, 333ms) cubic-bezier(0.4, 0, 0.22, 1),
+    backdrop-filter var(--pswp-transition-duration, 333ms) cubic-bezier(0.4, 0, 0.22, 1);
 }
-.pswp__caption-title { font-weight: 500; }
-.pswp__caption-desc { opacity: 0.65; margin-left: 8px; }
+.pswp.is-blurred {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
 
-/* Thumbnail strip */
+/* The slide image has the cards' 16px corners, so the zoom from a card reads as one shape. */
+.pswp__img { border-radius: 16px; }
+
+/* --- Round buttons: close, previous, next --- */
+.pswp .pswp__button--close,
+.pswp .pswp__button--arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  margin: 0;
+  border-radius: 99px;
+  background: var(--lb-pill-bg);
+  box-shadow: inset 0 0 0 1px var(--lb-pill-border);
+  opacity: 1;
+  overflow: visible;
+  transition: transform var(--dur-press) var(--ease-arrive);
+}
+.pswp .pswp__button--close:active,
+.pswp .pswp__button--arrow:active { transform: scale(0.94); }
+.pswp .pswp__button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* The 40px icon circle inside each pill (the same hover as the dark dock) */
+.lb-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  transition: background-color 150ms ease;
+}
+.lb-icon img { transition: filter 150ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .pswp__button:hover .lb-icon { background: var(--lb-hover-bg); }
+  .pswp__button:hover .lb-icon img { filter: brightness(1.55); }   /* #919199 -> about #e2e3e9 */
+}
+
+/* Close: top right */
+.pswp .pswp__top-bar {
+  height: auto;
+  padding: var(--lb-inset) var(--lb-inset) 0 0;
+}
+
+/* Arrows: centred on the left and right edges */
+.pswp .pswp__button--arrow {
+  top: 50%;
+  margin-top: -25px;
+}
+.pswp .pswp__button--arrow--prev { left: var(--lb-inset); right: auto; }
+.pswp .pswp__button--arrow--next { right: var(--lb-inset); left: auto; }
+
+/* --- Thumbnail strip: the active thumbnail stays centred, the ends fade out --- */
 .pswp__thumbs {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10;
+  left: 50%;
+  bottom: calc(var(--lb-strip-bottom) + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: var(--lb-strip-w);
+  max-width: calc(100% - 32px);
+  height: var(--lb-thumb);
   display: flex;
-  gap: 8px;
-  padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+  gap: var(--lb-thumb-gap);
+  /* Room at both ends so the first and last thumbnails can sit in the centre */
+  padding: 0 calc((min(var(--lb-strip-w), 100vw - 32px) - var(--lb-thumb)) / 2);
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   touch-action: pan-x;
-  -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 15px, #000 67px, #000 calc(100% - 64px), transparent calc(100% - 14px));
+  mask-image: linear-gradient(90deg, transparent 0, transparent 15px, #000 67px, #000 calc(100% - 64px), transparent calc(100% - 14px));
 }
 .pswp__thumbs::-webkit-scrollbar { display: none; }
 
 .pswp__thumb {
+  position: relative;
   flex: 0 0 auto;
-  width: 64px;
-  height: 48px;
-  border-radius: 8px;
+  width: var(--lb-thumb);
+  height: var(--lb-thumb);
+  border-radius: var(--lb-thumb-radius);
   overflow: hidden;
-  background: #2a2c30;
-  opacity: 0.45;
-  outline: 2px solid transparent;
-  outline-offset: 2px;
-  transition: opacity 150ms ease, outline-color 150ms ease, transform var(--dur-press) var(--ease-arrive);
+  background: var(--lb-thumb-bg);
+  transition: transform var(--dur-press) var(--ease-arrive);
 }
+/* The 1px border sits above the image, inside the rounded corners */
+.pswp__thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: box-shadow 150ms ease;
+  pointer-events: none;
+}
+.pswp__thumb.is-active::after { box-shadow: inset 0 0 0 1px var(--lb-thumb-active); }
 .pswp__thumb:active { transform: scale(0.95); }
-/* Auto margins centre the strip when it fits and still allow scrolling when it does not. */
-.pswp__thumb:first-child { margin-left: auto; }
-.pswp__thumb:last-child { margin-right: auto; }
-@media (hover: hover) and (pointer: fine) {
-  .pswp__thumb:hover { opacity: 0.8; }
-}
-.pswp__thumb.is-active { opacity: 1; outline-color: #f9f9fa; }
-.pswp__thumb:focus-visible { outline-color: var(--focus); }
+.pswp__thumb:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .pswp__thumb img {
   width: 100%;
   height: 100%;
@@ -689,7 +757,24 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   pointer-events: none;
 }
 
+/* Tablet: controls closer to the edges */
+@media (max-width: 899px) {
+  .pswp { --lb-inset: 24px; }
+}
+
+/* Mobile: smaller thumbnails, controls 16px in (arrows only appear with a mouse) */
 @media (max-width: 599px) {
-  .pswp__thumb { width: 52px; height: 40px; }
-  .pswp__thumbs { padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .pswp {
+    --lb-inset: 16px;
+    --lb-thumb: 56px;
+    --lb-thumb-radius: 12px;
+    --lb-thumb-gap: 12px;
+    --lb-strip-bottom: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pswp .pswp__button--close:active,
+  .pswp .pswp__button--arrow:active,
+  .pswp__thumb:active { transform: none; }
 }

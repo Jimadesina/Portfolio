@@ -502,25 +502,35 @@
   var activeItems = null;
   var opening = false;
 
+  // Round pill buttons from the Figma lightbox (icons in images/ui).
+  function lightboxIcon(src, w, h) {
+    return '<span class="lb-icon"><img src="' + src + '" width="' + w + '" height="' + h + '" alt=""></span>';
+  }
+
   if (window.PhotoSwipeLightbox && window.PhotoSwipe) {
     lightbox = new window.PhotoSwipeLightbox({
       pswpModule: window.PhotoSwipe,
       showHideAnimationType: "zoom",
-      bgOpacity: 1,
+      bgOpacity: 0.86,                // over an 8px backdrop blur (styles.css)
       loop: true,
       wheelToZoom: false,
+      counter: false,
+      zoom: false,
+      closeSVG: lightboxIcon("images/ui/close.svg", 11.625, 11.625),
+      arrowPrevSVG: lightboxIcon("images/ui/arrow-left.svg", 5.62504, 10.1251),
+      arrowNextSVG: lightboxIcon("images/ui/arrow-right.svg", 5.62504, 10.1251),
       imageClickAction: "zoom",       // click to zoom in / out (desktop)
       tapAction: "toggle-controls",   // tap shows/hides controls (touch); pinch zooms
       doubleTapAction: "zoom",
+      // The image area. Desktop (Figma, 1440x725): 88px above the image, then
+      // 46px + 80px thumbnails + 50px below it, and clear of the 50px arrows at 40px.
       paddingFn: function (viewport) {
-        var small = viewport.x < 600;
         var hasStrip = activeItems && activeItems.length > 1;
-        return {
-          top: small ? 56 : 64,
-          bottom: hasStrip ? (small ? 72 : 88) : (small ? 16 : 40),
-          left: small ? 0 : 72,
-          right: small ? 0 : 72
-        };
+        if (viewport.x < 600) {
+          return { top: 82, bottom: hasStrip ? 96 : 16, left: 16, right: 16 };
+        }
+        var side = viewport.x < 900 ? 98 : 130;   // inset + 50px arrow + same gap again
+        return { top: 88, bottom: hasStrip ? 176 : 88, left: side, right: side };
       }
     });
 
@@ -533,27 +543,12 @@
     lightbox.on("uiRegister", function () {
       var pswp = lightbox.pswp;
 
-      // Caption: project title (+ optional description) in the top bar.
-      pswp.ui.registerElement({
-        name: "caption",
-        order: 6,
-        isButton: false,
-        appendTo: "bar",
-        className: "pswp__caption-bar",
-        onInit: function (el) {
-          if (!activeProject) return;
-          var title = document.createElement("span");
-          title.className = "pswp__caption-title";
-          title.textContent = activeProject.title;
-          el.appendChild(title);
-          if (activeProject.description) {
-            var desc = document.createElement("span");
-            desc.className = "pswp__caption-desc";
-            desc.textContent = activeProject.description;
-            el.appendChild(desc);
-          }
-        }
-      });
+      // The design has no visible caption: the project title names the dialog for
+      // screen readers instead (each image's alt also includes it).
+      if (activeProject) {
+        pswp.element.setAttribute("aria-label",
+          activeProject.title + (activeProject.description ? ": " + activeProject.description : ""));
+      }
 
       // Thumbnail strip along the bottom.
       pswp.ui.registerElement({
@@ -600,11 +595,13 @@
               if (on) b.setAttribute("aria-current", "true");
               else b.removeAttribute("aria-current");
             });
-            // Keep the active thumbnail in view (centred when possible).
+            // The active thumbnail always sits in the centre of the strip (the strip's
+            // end padding lets the first and last ones get there too).
             var active = buttons[current];
             if (active && el.clientWidth) {
               var left = active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2;
-              el.scrollTo({ left: Math.max(0, left), behavior: firstScroll ? "auto" : "smooth" });
+              var smooth = !firstScroll && !reduceMotion.matches;
+              el.scrollTo({ left: Math.max(0, left), behavior: smooth ? "smooth" : "auto" });
               firstScroll = false;
             }
           }
@@ -613,6 +610,14 @@
           requestAnimationFrame(update); // after the lightbox is in the page and has a width
         }
       });
+    });
+
+    // Backdrop blur in step with the zoom (styles.css: .pswp.is-blurred).
+    lightbox.on("openingAnimationStart", function () {
+      lightbox.pswp.element.classList.add("is-blurred");
+    });
+    lightbox.on("closingAnimationStart", function () {
+      lightbox.pswp.element.classList.remove("is-blurred");
     });
 
     lightbox.on("destroy", function () {
