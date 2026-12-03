@@ -25,11 +25,23 @@ DNS records for Spaceship (Domain Manager → jadeadesign.com → Nameservers & 
 Remove Spaceship's default parking records or URL forwards.
 
 Steps:
-1. [x] (2026-12-03) Added the records above at Spaceship through the Spaceship API (`PUT https://spaceship.dev/api/v1/dns/records/jadeadesign.com`, headers `X-API-Key` / `X-API-Secret`). The key lives in `C:\Users\HomePC\.spaceship-api` (lines `KEY=` and `SECRET=`), outside the repo. Never print it or commit it. There were no parking records. A stray TXT record (host `Jimadesina`, value `_github-pages-challenge-Jimadesina`) is left from a half-finished GitHub verification; it's harmless.
+1. [x] (2026-12-03) Added the records above at Spaceship through the Spaceship API (`PUT https://spaceship.dev/api/v1/dns/records/jadeadesign.com`, headers `X-API-Key` / `X-API-Secret`). The key is kept on the user's machine outside the repo (see private memory). Never print it or commit it. There were no parking records. A stray TXT record (host `Jimadesina`, value `_github-pages-challenge-Jimadesina`) is left from a half-finished GitHub verification; it's harmless.
 2. [x] (2026-12-03) Set the custom domain on Pages: `gh api -X PUT repos/Jimadesina/Portfolio/pages -f cname=jadeadesign.com` (apex is primary; www redirects to it).
 3. [x] (2026-12-03) DNS resolves on 8.8.8.8 and 1.1.1.1, and http://jadeadesign.com serves the site. Check with: `nslookup jadeadesign.com`, `nslookup www.jadeadesign.com`.
 4. [ ] Once GitHub issues the certificate, enforce HTTPS: `gh api -X PUT repos/Jimadesina/Portfolio/pages -F https_enforced=true`.
 5. [ ] Optional: verify the domain on the GitHub account (Settings → Pages → Add a domain → TXT record at Spaceship) to prevent takeover.
+
+## Security (reviewed 2026-12-03)
+
+The repo is **public**, so never commit secrets, personal emails or machine paths.
+- **Dev servers listen on 127.0.0.1 only:** `serve -l tcp://127.0.0.1:3000`, and Agentation runs with `--host 127.0.0.1`. Don't widen them; the Windows "allow Node.js" firewall rule is on the Public profile.
+- **CDN files:** PhotoSwipe tags in `index.html` carry `integrity` hashes. If you change the version, recompute them (`curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A`).
+- **Deployed page:** `scripts/build.mjs` `securePage()` removes the `<!-- Dev only -->` … `<!-- end dev only -->` block. It also adds a CSP meta tag: scripts from self and jsDelivr, inline scripts by hash computed at build time, fonts from Google. A new external origin must be added there or the browser blocks it.
+- **Workflow:** actions are pinned to commit SHAs, with `permissions: {}` at the top and per-job grants. Dependabot (`.github/dependabot.yml`) proposes updates monthly.
+- **GitHub settings:**
+  - `main` is protected: PR required, no force-push or deletion.
+  - Only GitHub-made and verified actions may run.
+  - Secret scanning, push protection and Dependabot alerts are on.
 
 ## Git workflow
 
