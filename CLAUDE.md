@@ -87,6 +87,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 - Optional `info.txt` with `title:`, `description:`, `size: tall|short` and `cover:` lines.
 - `images/profile/` and `images/ui/` are site assets, not projects. Folders starting with `.` or `_` are skipped.
 - The build writes WebP variants to `media/` (thumb 160, card 720, full 2000) and generates `projects.js`. Both are generated and git-ignored, so never edit them. `_site/` is also generated.
+- Favicons are generated from `images/profile/avatar.webp` (`buildIcons()`): `media/favicon-32.png`, `media/icon-192.png`, `media/apple-touch-icon.png` (corners filled with the avatar's green), plus `_site/favicon.ico`. Change the avatar and they follow.
 
 ## Commands
 
