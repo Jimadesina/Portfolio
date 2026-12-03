@@ -23,7 +23,7 @@
   --focus: #0076ff;
 
   --radius-card: 16px;
-  --radius-avatar: 18px;
+  --radius-avatar: 20px;           /* matches the portrait tile's own corners */
   --radius-pill: 99px;
 
   --card-tall: 308px;
@@ -175,13 +175,23 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   border-radius: var(--radius-avatar);
   overflow: hidden;
 }
-/* The portrait file is already the finished tile (224px square = 4x, rounded corners
-   and a thin #e6e9f0 rim baked in), so it fills the box as is, with no crop. */
+/* The portrait file is the finished tile without a rim (216px square, ~4x, corners
+   rounded to match the 20px radius). It fills the box as is. */
 .avatar img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+/* The rim is drawn here, not in the image, so it uses the same stroke token as the
+   buttons and dock and follows the theme (#e6e9f0 light, #494b50 dark). */
+.avatar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--btn-border);
+  pointer-events: none;
 }
 
 .profile__text {
@@ -253,7 +263,8 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   font-size: 13px;
   line-height: 15.6px;
   color: var(--text-3);
-  text-wrap: balance;   /* if it wraps, both lines carry words; "by Abubakri" is joined by &nbsp; */
+  /* "built by Abubakri" is joined with &nbsp;, so a wrap gives "© 2026, Designed and /
+     built by Abubakri": "and" stays on the first line and no word is left alone. */
 }
 
 /* --- Projects --- */
@@ -650,87 +661,101 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 
 /* ==========================================================================
    Booking modal: Cal.com's calendar inside a native <dialog> (script.js, part 6).
-   Same language as the lightbox: blurred backdrop, rounded panel, pill close button.
+   It borrows the lightbox's chrome: dark blurred backdrop, and the same close button
+   (dark pill, X that turns white, "Close" tooltip) in the same top-right spot.
    ========================================================================== */
 .booking {
-  width: min(1000px, calc(100vw - 48px));
-  height: min(720px, calc(100dvh - 48px));
+  --lb-pill-bg: #3c3d3e;                 /* the lightbox's dark pills, in both themes */
+  --lb-pill-border: #494b50;
+  --lb-inset: 40px;                      /* close button: 40px from the edges, as in the lightbox */
+  --close-size: 50px;
+  --close-gap: 24px;                     /* clear space between the close button and the calendar */
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   max-width: none;
   max-height: none;
-  padding: 0;
+  margin: 0;
+  padding: calc(var(--lb-inset) + var(--close-size) + var(--close-gap)) 48px 8px;
   border: 0;
-  border-radius: 20px;
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
-  box-shadow: 0 24px 64px rgba(15, 16, 16, 0.24);
   overflow: hidden;
 }
 .booking[open] {
   display: flex;
   flex-direction: column;
-  animation: booking-in 280ms var(--ease-arrive);
+  align-items: center;
+  justify-content: center;
+  animation: fade-in 280ms ease;
 }
 .booking::backdrop {
-  background: rgba(15, 16, 16, 0.5);
+  background: rgba(0, 0, 0, 0.72);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 .booking[open]::backdrop { animation: fade-in 280ms ease; }
 /* Leaving is quicker than arriving, so closing never feels like waiting. */
-.booking.is-closing { animation: booking-out 160ms ease forwards; }
+.booking.is-closing { animation: fade-out 160ms ease forwards; }
 .booking.is-closing::backdrop { animation: fade-out 160ms ease forwards; }
+.booking.is-closing .booking__panel { animation: booking-out 160ms ease forwards; }
 @keyframes booking-in  { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
 @keyframes booking-out { to   { opacity: 0; transform: translateY(6px) scale(0.98); } }
 
 /* The page behind doesn't scroll while the modal is open. */
 :root:has(.booking[open]) { overflow: hidden; }
 
-.booking__bar {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex: none;
-  height: 60px;
-  padding: 0 12px 0 24px;
-}
-.booking__title {
-  margin-right: auto;
-  font-size: 15px;
-  line-height: 18px;
-  font-weight: 600;
-}
-.booking__newtab {
-  font-size: 13px;
-  line-height: 15.6px;
-  color: var(--text-2);
-  text-decoration: none;
-  transition: color 150ms ease;
-}
+/* --- Close: the lightbox's button (the .lb-icon / .lb-tooltip styles are shared) --- */
 .booking__close {
+  position: absolute;
+  top: var(--lb-inset);
+  right: var(--lb-inset);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--close-size);
+  height: var(--close-size);
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--btn-bg);
-  box-shadow: inset 0 0 0 1px var(--btn-border);
+  border-radius: 99px;
+  background: var(--lb-pill-bg);
+  box-shadow: inset 0 0 0 1px var(--lb-pill-border);
   cursor: pointer;
   transition: transform var(--dur-press) var(--ease-arrive);
 }
 .booking__close:active { transform: scale(0.94); }
+.booking__close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.booking__close:focus-visible .lb-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+}
 @media (hover: hover) and (pointer: fine) {
-  .booking__newtab:hover { color: var(--text); }
-  .booking__close:hover { box-shadow: inset 0 0 0 1px var(--btn-border), var(--btn-lift); }
+  .booking__close:hover .lb-icon__hover { opacity: 1; }
+  .booking__close:hover .lb-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(0, -50%);
+    transition:
+      opacity var(--dur-tooltip) var(--ease-arrive) 250ms,
+      transform var(--dur-tooltip) var(--ease-arrive) 250ms,
+      visibility 0s 250ms;
+  }
 }
 
-.booking__body {
+/* --- The calendar panel --- */
+.booking__panel {
   position: relative;
-  flex: 1;
+  flex: 0 1 720px;
+  width: min(1000px, 100%);
   min-height: 0;
+  border-radius: 20px;
+  background: var(--bg);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.32);
   overflow-y: auto;
   overscroll-behavior: contain;
+  animation: booking-in 280ms var(--ease-arrive);
 }
 .booking__status {
   position: absolute;
@@ -739,7 +764,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 0 0.3em;                   /* flex drops the space between the message and its link */
+  gap: 0 0.3em;                          /* flex drops the space between the message and its link */
   padding: 24px;
   text-align: center;
   font-size: 14px;
@@ -751,24 +776,64 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 .booking__cal {
   position: relative;
   min-height: 100%;
+  padding-top: 20px;                     /* matches Cal.com's own side margin around its card */
   opacity: 0;
   transition: opacity 240ms ease;
 }
 .booking.is-ready .booking__cal { opacity: 1; }
 
-/* Phones: a full-screen sheet with the bar on top. */
+/* "Open in a new tab": quiet, under the panel, on the dark backdrop */
+.booking__newtab {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  font-size: 13px;
+  line-height: 15.6px;
+  color: rgba(255, 255, 255, 0.64);
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .booking__newtab:hover { color: #fff; }
+}
+
+/* Tablet: close button closer to the edges, as in the lightbox */
+@media (max-width: 899px) {
+  .booking { --lb-inset: 24px; padding-left: 24px; padding-right: 24px; }
+}
+
+/* Phones: unchanged full-screen sheet with a top bar; only the close button is the
+   lightbox's (a little smaller to fit the bar). */
 @media (max-width: 599px) {
   .booking {
-    width: 100vw;
-    height: 100dvh;
-    border-radius: 0;
+    --lb-inset: 10px;
+    --close-size: 40px;
+    padding: 60px 0 0;
+    background: var(--bg);
   }
-  .booking__bar { padding-left: 16px; }
+  .booking[open] { justify-content: flex-start; }
+  .booking__close { right: 12px; }
+  .booking__close .lb-tooltip { display: none; }
+  .booking__cal { padding-top: 0; }
+  .booking__panel {
+    flex: 1 1 auto;
+    width: 100%;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+  .booking__newtab {
+    position: absolute;
+    top: 10px;
+    left: 16px;
+    color: var(--text-2);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .booking[open] { animation: fade-in 200ms ease; }
-  .booking.is-closing { animation: fade-out 120ms ease forwards; }
+  .booking__panel { animation: fade-in 200ms ease; }
+  .booking.is-closing .booking__panel { animation: none; }
   .booking__close:active { transform: none; }
 }
 

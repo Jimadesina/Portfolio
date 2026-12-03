@@ -132,4 +132,18 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - Close is always visible.
   - No prev/next arrows; the thumbnail strip swipes.
   - Controls fade out quickly (100ms) on close, so none linger.
-- **Bio:** `max-width: 235px` with `text-wrap: pretty`.
+- **Bio:**
+  - Desktop: `max-width: 235px` with `text-wrap: pretty`.
+  - Tablet (600–899px): 480px, so paragraph 2 breaks after "…and a".
+  - Mobile: full width of the grid.
+- **Avatar:**
+  - `images/profile/avatar.webp` is a 216px tile with no rim, and a 20px radius (`--radius-avatar`).
+  - The 1px rim is a CSS stroke on `.avatar::after` using `--btn-border`, like every other stroke. Never bake a rim into the image.
+  - No hover effect: the dither was tried and removed.
+- **Footer:** "built&nbsp;by&nbsp;Abubakri" stays together, so a wrap reads "© 2026, Designed and / built by Abubakri".
+- **Booking modal** reuses the lightbox's chrome:
+  - a dark blurred backdrop;
+  - the same close button (dark pill, X turns white, "Close" tooltip), 40px from the top right;
+  - 24px of clear space above the calendar panel;
+  - no title, with "Open in a new tab" under the panel.
+  - Mobile is a full-screen sheet with a top bar; only the close button is the lightbox's (40px).

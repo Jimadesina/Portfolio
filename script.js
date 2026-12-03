@@ -814,7 +814,9 @@
     closeBtn.addEventListener("click", close);
     // Escape: animate out instead of the dialog's instant close.
     dialog.addEventListener("cancel", function (e) { e.preventDefault(); close(); });
-    // A click on the backdrop lands on the <dialog> itself (its content fills the panel).
-    dialog.addEventListener("click", function (e) { if (e.target === dialog) close(); });
+    // Desktop: a click on the dark space around the panel lands on the <dialog> itself.
+    // Phones: that space is the sheet's own top bar, so it doesn't close.
+    var sheet = window.matchMedia("(max-width: 599px)");
+    dialog.addEventListener("click", function (e) { if (e.target === dialog && !sheet.matches) close(); });
   })();
 })();
