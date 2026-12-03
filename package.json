@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "scripts": {
+    "dev": "npx -y serve -l 3000 ."
+  },
+  "devDependencies": {
+    "agentation": "^3.1.2"
+  }
+}

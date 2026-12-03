@@ -133,5 +133,15 @@
   <script src="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/umd/photoswipe-lightbox.umd.min.js" defer></script>
   <script src="projects.js" defer></script>
   <script src="script.js" defer></script>
+
+  <!-- Dev only: the Agentation feedback toolbar, loaded only when served from localhost (npm run dev). -->
+  <script>
+    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+      var s = document.createElement("script");
+      s.type = "module";
+      s.src = "dev/agentation.js";
+      document.body.appendChild(s);
+    }
+  </script>
 </body>
 </html>

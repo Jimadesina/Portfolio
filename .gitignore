@@ -4,3 +4,6 @@ desktop.ini
 .DS_Store
 .vscode/
 .idea/
+
+# Dependencies (npm install restores them)
+node_modules/
