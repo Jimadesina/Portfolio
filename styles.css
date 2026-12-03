@@ -624,6 +624,17 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   .bio { max-width: none; }
 }
 
+/* Tablet only: a shorter, easier line. 480px sets
+     I design mobile apps, websites, and brands that bring together /
+     functionality, aesthetics, and business thinking.
+     My work is fueled by curiosity, a love for solving problems, and a /
+     commitment to creating products people genuinely enjoy using.
+   Measured in Geist 15px: 439–517px give these breaks; 480 is near the middle.
+   Mobile (below 600px) keeps the full width. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .bio { max-width: 480px; }
+}
+
 /* Mobile (mobile.png, 412px): 1 column */
 @media (max-width: 599px) {
   .page {
