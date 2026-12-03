@@ -9,7 +9,7 @@ Personal design portfolio: a static site (plain HTML/CSS/JS, no framework) with 
 - **Domain:** `jadeadesign.com`, bought at **Spaceship**, which also hosts the DNS.
 - **Default URL (before the domain):** https://jimadesina.github.io/Portfolio/
 
-### Custom domain setup (in progress)
+### Custom domain setup (done 2026-12-03)
 
 DNS records for Spaceship (Domain Manager → jadeadesign.com → Nameservers & DNS):
 
@@ -25,11 +25,52 @@ DNS records for Spaceship (Domain Manager → jadeadesign.com → Nameservers & 
 Remove Spaceship's default parking records or URL forwards.
 
 Steps:
-1. [x] (2026-12-03) Added the records above at Spaceship through the Spaceship API (`PUT https://spaceship.dev/api/v1/dns/records/jadeadesign.com`, headers `X-API-Key` / `X-API-Secret`). The key lives in `C:\Users\HomePC\.spaceship-api` (lines `KEY=` and `SECRET=`), outside the repo. Never print it or commit it. There were no parking records. A stray TXT record (host `Jimadesina`, value `_github-pages-challenge-Jimadesina`) is left from a half-finished GitHub verification; it's harmless.
+1. [x] (2026-12-03) Added the records above at Spaceship through the Spaceship API (`PUT https://spaceship.dev/api/v1/dns/records/jadeadesign.com`, headers `X-API-Key` / `X-API-Secret`). The key is kept on the user's machine outside the repo (see private memory). Never print it or commit it. There were no parking records.
 2. [x] (2026-12-03) Set the custom domain on Pages: `gh api -X PUT repos/Jimadesina/Portfolio/pages -f cname=jadeadesign.com` (apex is primary; www redirects to it).
 3. [x] (2026-12-03) DNS resolves on 8.8.8.8 and 1.1.1.1, and http://jadeadesign.com serves the site. Check with: `nslookup jadeadesign.com`, `nslookup www.jadeadesign.com`.
-4. [ ] Once GitHub issues the certificate, enforce HTTPS: `gh api -X PUT repos/Jimadesina/Portfolio/pages -F https_enforced=true`.
-5. [ ] Optional: verify the domain on the GitHub account (Settings → Pages → Add a domain → TXT record at Spaceship) to prevent takeover.
+4. [x] (2026-12-03) Certificate issued for jadeadesign.com and www.jadeadesign.com, and HTTPS enforced. It only came through after the domain was removed and re-added on Pages; it had sat for over an hour with no certificate. Command: `gh api -X PUT repos/Jimadesina/Portfolio/pages -F https_enforced=true`.
+5. [x] (2026-12-03) Domain verified on GitHub (TXT `_github-pages-challenge-Jimadesina` at Spaceship; keep that record, since removing it un-verifies the domain). Verify the domain on the GitHub account (Settings → Pages → Add a domain → TXT record at Spaceship) to prevent takeover.
+
+## Current progress (updated 2026-12-03, before a Claude Code restart)
+
+| Area | Status |
+|---|---|
+| Custom domain jadeadesign.com | ✅ DNS at Spaceship points to GitHub Pages; **domain verified** on GitHub (TXT `_github-pages-challenge-Jimadesina`, keep it) |
+| HTTPS | ✅ Certificate issued for apex + www, **Enforce HTTPS on**; http and www redirect to https://jadeadesign.com |
+| Security hardening PR | ⏳ **PR #3 open** (https://github.com/Jimadesina/Portfolio/pull/3): CSS/JS version tag, PhotoSwipe SRI, CSP on the deployed page, pinned actions with least-privilege permissions, Dependabot config. Mergeable; not live until merged |
+| Repo settings | ✅ `main` protected (PR required, no force-push or delete, admins included); only GitHub-made and verified actions; Dependabot alerts and security fixes on; secret scanning and push protection on |
+| Local machine | ✅ `npm run dev` binds 127.0.0.1; firewall Public rule for Node.js off; git email is the GitHub noreply address; PR #3 commits rewritten to it |
+| Spaceship API key | ✅ Local key file overwritten and deleted (verified never in git, GitHub or logs). ⏳ Key itself not yet revoked in Spaceship |
+
+## Remaining tasks
+
+For the user:
+1. [ ] **Merge PR #3** (security hardening and version tag).
+2. [ ] **Revoke the Spaceship API key** in Spaceship → API Manager. HTTPS works and the domain is verified, so the key is no longer needed; the local file is already deleted.
+3. [ ] **Turn on two-factor login on GitHub and on Spaceship.** This can't be checked from here, so ask the user to confirm.
+4. [ ] **Restart Claude Code**, so the Agentation server (port 4747) binds 127.0.0.1. Before the restart it listened on all interfaces; check with `netstat -ano | grep :4747`.
+5. [ ] GitHub → Settings → Emails: tick "Keep my email private" and "Block command line pushes that expose my email".
+
+For Claude, after the above:
+6. [ ] After PR #3 merges: confirm the deploy succeeded and that the live page has the CSP, `integrity=` and `?v=` links. Then delete the local tag `backup/staging-before-email-rewrite` and fast-forward `staging` to `main`.
+7. [ ] After the restart: confirm port 4747 listens on 127.0.0.1 only.
+
+Site content (waiting on the user):
+8. [ ] Replace the 5 `#` links in `index.html` (Book a call, Email, X, Instagram, LinkedIn). They're marked `TODO`.
+9. [ ] Replace the placeholder project folders `images/01-project-one` … `07-project-seven` with real work.
+10. [ ] Animated project covers: postponed, waiting on the project list and delivery choice.
+
+## Security (reviewed 2026-12-03)
+
+The repo is **public**, so never commit secrets, personal emails or machine paths.
+- **Dev servers listen on 127.0.0.1 only:** `serve -l tcp://127.0.0.1:3000`, and Agentation runs with `--host 127.0.0.1`. Don't widen them; the Windows "allow Node.js" firewall rule is on the Public profile.
+- **CDN files:** PhotoSwipe tags in `index.html` carry `integrity` hashes. If you change the version, recompute them (`curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A`).
+- **Deployed page:** `scripts/build.mjs` `securePage()` removes the `<!-- Dev only -->` … `<!-- end dev only -->` block. It also adds a CSP meta tag: scripts from self and jsDelivr, inline scripts by hash computed at build time, fonts from Google. A new external origin must be added there or the browser blocks it.
+- **Workflow:** actions are pinned to commit SHAs, with `permissions: {}` at the top and per-job grants. Dependabot (`.github/dependabot.yml`) proposes updates monthly.
+- **GitHub settings:**
+  - `main` is protected: PR required, no force-push or deletion.
+  - Only GitHub-made and verified actions may run.
+  - Secret scanning, push protection and Dependabot alerts are on.
 
 ## Git workflow
 
@@ -50,6 +91,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 
 - `npm run build`: generate `media/` and `projects.js`.
 - `npm run build:site`: the same, plus assemble `_site/` for deploying.
+  - In `_site/index.html` only, the links to `styles.css`, `projects.js` and `script.js` get `?v=<content hash>`, so browsers fetch new files right after a deploy (Pages caches for 10 min). The source `index.html` keeps plain links. Add any new local CSS/JS file to the list in `versionAssets()`.
 - `npm run dev`: build, then serve on http://localhost:3000.
   - Don't restart the dev server after it gets killed for low memory unless the user asks.
 

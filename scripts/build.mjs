@@ -25,11 +25,13 @@
 
   Usage:
     node scripts/build.mjs           generate media/ and projects.js (npm run build)
-    node scripts/build.mjs --site    also assemble the deployable site in _site/ (npm run build:site)
+    node scripts/build.mjs --site    also assemble the deployable site in _site/ (npm run build:site),
+                                     with ?v=<hash> on the CSS/JS links so deploys aren't hidden by the browser cache
 */
 import sharp from "sharp";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { createHash } from "node:crypto";
 
 const ROOT = process.cwd();
 const SRC = path.join(ROOT, "images");
@@ -155,6 +157,58 @@ async function buildSite() {
     await fs.cp(path.join(ROOT, item), path.join(SITE, item), { recursive: true });
   }
   await fs.writeFile(path.join(SITE, ".nojekyll"), "");   // GitHub Pages: serve files as they are
+  await versionAssets();
+  await securePage();
+}
+
+// Hardens the deployed index.html (the source file is left alone, so local dev keeps
+// the Agentation toolbar): drops the dev-only block, then adds a Content-Security-Policy
+// so the page runs only its own scripts and PhotoSwipe from jsDelivr. Inline scripts
+// are allowed by hash, so editing one only needs a rebuild, not a policy change.
+async function securePage() {
+  const page = path.join(SITE, "index.html");
+  let html = await fs.readFile(page, "utf8");
+
+  const dev = /[ \t]*<!-- Dev only:[\s\S]*?<!-- end dev only -->\r?\n?/;
+  if (!dev.test(html)) throw new Error("securePage: dev-only block not found in index.html");
+  html = html.replace(dev, "");
+
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    // Browsers turn CRLF into LF before hashing, so do the same (matters on a Windows checkout).
+    .map((m) => `'sha256-${createHash("sha256").update(m[1].replace(/\r\n?/g, "\n")).digest("base64")}'`);
+  const csp = [
+    "default-src 'self'",
+    `script-src 'self' https://cdn.jsdelivr.net ${inline.join(" ")}`,
+    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
+    "font-src https://fonts.gstatic.com",
+    "img-src 'self' data: blob:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'none'"
+  ].join("; ");
+  const meta =
+    `  <meta http-equiv="Content-Security-Policy" content="${csp}">\n` +
+    `  <meta name="referrer" content="strict-origin-when-cross-origin">\n`;
+  html = html.replace(/(<meta name="viewport"[^>]*>\r?\n)/, `$1${meta}`);
+  if (!html.includes("Content-Security-Policy")) throw new Error("securePage: could not insert the CSP");
+  await fs.writeFile(page, html);
+}
+
+// GitHub Pages lets browsers cache files for 10 minutes or more, so after a deploy
+// visitors could keep the old CSS/JS. Tag each link with a hash of the file's
+// contents (styles.css -> styles.css?v=1a2b3c4d): the tag changes only when the
+// file does, so browsers fetch new files straight away and keep unchanged ones.
+async function versionAssets() {
+  const page = path.join(SITE, "index.html");
+  let html = await fs.readFile(page, "utf8");
+  for (const file of ["styles.css", "projects.js", "script.js"]) {
+    const hash = createHash("sha256").update(await fs.readFile(path.join(SITE, file))).digest("hex").slice(0, 8);
+    const ref = new RegExp(`((?:href|src)=")${file.replace(".", "\\.")}(")`, "g");
+    if (!ref.test(html)) throw new Error(`versionAssets: index.html has no link to ${file}`);
+    html = html.replace(ref, `$1${file}?v=${hash}$2`);
+  }
+  await fs.writeFile(page, html);
 }
 
 const projects = await buildProjects();

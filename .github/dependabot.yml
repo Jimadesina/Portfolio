@@ -1,0 +1,20 @@
+# Dependabot opens pull requests (into main) when a dependency has an update.
+# Security fixes come as soon as they're published; routine updates once a month,
+# grouped into one PR per ecosystem so they don't pile up.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      npm:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
