@@ -57,7 +57,7 @@ For Claude, after the above:
 8. [x] Dependabot PR #4 (actions: checkout v7.0.1, setup-node v7.1.0, upload-pages-artifact v5.0.0, deploy-pages v5.0.1). Tested on its branch first (build passed; deploy refused by the environment rule, as expected). Merged 2026-12-03, and the main deploy succeeded on the new versions. To test future workflow changes the same way, run `gh workflow run deploy.yml --ref <branch>`.
 
 Site content (waiting on the user):
-9. [ ] Replace the 5 `#` links in `index.html` (Book a call, Email, X, Instagram, LinkedIn). They're marked `TODO`.
+9. [ ] Replace the 4 remaining `#` links in `index.html` (Email, X, Instagram, LinkedIn). They're marked `TODO`. Book a call is done: https://cal.com/jadeadesign/30min opens in the booking modal (see Code map).
 10. [ ] Replace the placeholder project folders `images/01-project-one` … `07-project-seven` with real work.
 11. [ ] Animated project covers: postponed, waiting on the project list and delivery choice.
 
@@ -66,7 +66,7 @@ Site content (waiting on the user):
 The repo is **public**, so never commit secrets, personal emails or machine paths.
 - **Dev servers listen on 127.0.0.1 only:** `serve -l tcp://127.0.0.1:3000`, and Agentation runs with `--host 127.0.0.1`. Don't widen them; the Windows "allow Node.js" firewall rule is on the Public profile.
 - **CDN files:** PhotoSwipe tags in `index.html` carry `integrity` hashes. If you change the version, recompute them (`curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A`).
-- **Deployed page:** `scripts/build.mjs` `securePage()` removes the `<!-- Dev only -->` … `<!-- end dev only -->` block. It also adds a CSP meta tag: scripts from self and jsDelivr, inline scripts by hash computed at build time, fonts from Google. A new external origin must be added there or the browser blocks it.
+- **Deployed page:** `scripts/build.mjs` `securePage()` removes the `<!-- Dev only -->` … `<!-- end dev only -->` block. It also adds a CSP meta tag: scripts from self, jsDelivr and `https://app.cal.com` (Cal.com's `embed.js`); frames from `https://cal.com` and `https://app.cal.com`; inline scripts by hash computed at build time; fonts from Google. A new external origin must be added there or the browser blocks it. Cal.com's `embed.js` is unversioned, so it has no `integrity` hash. That's a deliberate trade-off: it loads only after a click on Book a call.
 - **Workflow:** actions are pinned to commit SHAs, with `permissions: {}` at the top and per-job grants. Dependabot (`.github/dependabot.yml`) proposes updates monthly.
 - **GitHub settings:**
   - `main` is protected: PR required, no force-push or deletion.
@@ -104,6 +104,13 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - Bio word roll.
   - Tooltip warmth.
   - The lightbox (`openProject`, `paddingFn`, thumbnail strip, blur on open/close).
+  - Booking modal (part 6):
+    - "Book a call" opens a native `<dialog>` (`#booking` in `index.html`). Cal.com's loader snippet loads `embed.js` from app.cal.com on the first click only, then `Cal.ns.booking("inline")` renders `jadeadesign/30min` into `#booking-cal`.
+    - The calendar frame's origin must be `https://cal.com`, not app.cal.com: from app.cal.com the times and avatar never loaded.
+    - It follows the current theme, and `is-ready` is set on Cal.com's `linkReady` event. If not ready after 20s, it shows a link to open Cal.com instead.
+    - Ctrl/Cmd/middle-click, or no JavaScript, keeps the plain link in a new tab.
+    - Escape, the close button and a backdrop click all animate it out; focus returns to the button.
+    - Real-browser test (headless Chrome's virtual time stalls the Cal.com frame): puppeteer-core with the installed Chrome, against `npm run build:site` served on 127.0.0.1.
 - `styles.css`: the lightbox section is near the end; its tokens are the `--lb-*` variables on `.pswp`.
 - `dev/agentation.js`: Agentation annotation toolbar for local feedback, talking to the agentation-mcp server at http://localhost:4747. It isn't deployed.
 
