@@ -516,12 +516,18 @@
       wheelToZoom: false,
       counter: false,
       zoom: false,
-      closeSVG: lightboxIcon("images/ui/close.svg", 11.625, 11.625),
+      // Close: grey X, white X on hover (Figma 306:31268), and a "Close" tooltip (306:31273).
+      closeSVG:
+        '<span class="lb-icon">' +
+          '<img src="images/ui/close.svg" width="11.625" height="11.625" alt="">' +
+          '<img class="lb-icon__hover" src="images/ui/close-hover.svg" width="11.625" height="11.625" alt="">' +
+        '</span>' +
+        '<span class="lb-tooltip" aria-hidden="true">Close</span>',
       arrowPrevSVG: lightboxIcon("images/ui/arrow-left.svg", 5.62504, 10.1251),
       arrowNextSVG: lightboxIcon("images/ui/arrow-right.svg", 5.62504, 10.1251),
       imageClickAction: "zoom",       // click to zoom in / out (desktop)
-      tapAction: "toggle-controls",   // tap shows/hides controls (touch); pinch zooms
-      doubleTapAction: "zoom",
+      tapAction: false,               // touch: a tap no longer hides the controls, so close stays in view
+      doubleTapAction: "zoom",        // touch: double-tap or pinch to zoom, swipe to change image
       // The image area. Desktop (Figma, 1440x725): 88px above the image, then
       // 46px + 80px thumbnails + 50px below it, and clear of the 50px arrows at 40px.
       paddingFn: function (viewport) {
@@ -609,6 +615,15 @@
           pswp.on("change", update);
           requestAnimationFrame(update); // after the lightbox is in the page and has a width
         }
+      });
+    });
+
+    // The buttons' native title tooltips would double up with the "Close" tooltip:
+    // keep the names for screen readers, drop the browser tooltips.
+    lightbox.on("afterInit", function () {
+      lightbox.pswp.element.querySelectorAll(".pswp__button[title]").forEach(function (b) {
+        b.setAttribute("aria-label", b.getAttribute("title"));
+        b.removeAttribute("title");
       });
     });
 
