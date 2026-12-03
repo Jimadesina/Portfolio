@@ -9,7 +9,7 @@ Personal design portfolio: a static site (plain HTML/CSS/JS, no framework) with 
 - **Domain:** `jadeadesign.com`, bought at **Spaceship**, which also hosts the DNS.
 - **Default URL (before the domain):** https://jimadesina.github.io/Portfolio/
 
-### Custom domain setup (in progress)
+### Custom domain setup (done 2026-12-03)
 
 DNS records for Spaceship (Domain Manager → jadeadesign.com → Nameservers & DNS):
 
@@ -25,10 +25,34 @@ DNS records for Spaceship (Domain Manager → jadeadesign.com → Nameservers & 
 Remove Spaceship's default parking records or URL forwards.
 
 Steps:
-1. [x] (2026-12-03) Added the records above at Spaceship through the Spaceship API (`PUT https://spaceship.dev/api/v1/dns/records/jadeadesign.com`, headers `X-API-Key` / `X-API-Secret`). The key is kept on the user's machine outside the repo (see private memory). Never print it or commit it. There were no parking records.2. [x] (2026-12-03) Set the custom domain on Pages: `gh api -X PUT repos/Jimadesina/Portfolio/pages -f cname=jadeadesign.com` (apex is primary; www redirects to it).
+1. [x] (2026-12-03) Added the records above at Spaceship through the Spaceship API (`PUT https://spaceship.dev/api/v1/dns/records/jadeadesign.com`, headers `X-API-Key` / `X-API-Secret`). The key is kept on the user's machine outside the repo (see private memory). Never print it or commit it. There were no parking records.
+2. [x] (2026-12-03) Set the custom domain on Pages: `gh api -X PUT repos/Jimadesina/Portfolio/pages -f cname=jadeadesign.com` (apex is primary; www redirects to it).
 3. [x] (2026-12-03) DNS resolves on 8.8.8.8 and 1.1.1.1, and http://jadeadesign.com serves the site. Check with: `nslookup jadeadesign.com`, `nslookup www.jadeadesign.com`.
 4. [x] (2026-12-03) Certificate issued for jadeadesign.com and www.jadeadesign.com, and HTTPS enforced. It only came through after the domain was removed and re-added on Pages; it had sat for over an hour with no certificate. Command: `gh api -X PUT repos/Jimadesina/Portfolio/pages -F https_enforced=true`.
-5. [ ] (2026-12-03: TXT `_github-pages-challenge-Jimadesina` added at Spaceship and public. The user still has to click Verify on GitHub.) Verify the domain on the GitHub account (Settings → Pages → Add a domain → TXT record at Spaceship) to prevent takeover.
+5. [x] (2026-12-03) Domain verified on GitHub (TXT `_github-pages-challenge-Jimadesina` at Spaceship; keep that record, since removing it un-verifies the domain). Verify the domain on the GitHub account (Settings → Pages → Add a domain → TXT record at Spaceship) to prevent takeover.
+
+## Open tasks (as of 2026-12-03)
+
+Housekeeping (user):
+- [ ] Merge PR #3: version tag, SRI, CSP and workflow hardening. Not live until it's merged.
+- [ ] Revoke the Spaceship API key in Spaceship → API Manager. The local key file was deleted on 2026-12-03 and was never in git.
+- [ ] Restart Claude Code, so the Agentation server (port 4747) binds 127.0.0.1. Until then it listens on all interfaces.
+- [ ] Turn on two-factor login on GitHub and Spaceship (can't be checked from here).
+- [ ] GitHub → Settings → Emails: "Block command line pushes that expose my email". The git email is already the noreply address.
+- [ ] After PR #3 merges, delete the local tag `backup/staging-before-email-rewrite`.
+
+Site content:
+- [ ] Replace the 5 `#` links in `index.html` (Book a call, Email, X, Instagram, LinkedIn). They're marked `TODO`.
+- [ ] Replace the placeholder project folders `images/01-project-one` … `07-project-seven` with real work.
+- [ ] Animated project covers: postponed, waiting on the project list and delivery choice.
+
+Done on 2026-12-03:
+- Domain live on HTTPS and verified.
+- Firewall Public rule for Node.js off.
+- `npm run dev` bound to 127.0.0.1.
+- `main` protected; Dependabot on; only trusted actions allowed.
+- PR #3's commits rewritten to the noreply email.
+- Spaceship key file deleted.
 
 ## Security (reviewed 2026-12-03)
 
