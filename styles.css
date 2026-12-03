@@ -174,11 +174,12 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   height: 56px;
   border-radius: var(--radius-avatar);
   overflow: hidden;
+  background: #024e2b;           /* the portrait's own green, behind the strip the lowered photo leaves at the top */
 }
 .avatar img {
   position: absolute;
   left: -7.69px;
-  top: -10.87px;
+  top: 5.13px;                  /* 16px lower than the original crop (-10.87px), so the head sits lower in the tile */
   width: 71.236px;
   height: 89.067px;
   max-width: none;
@@ -200,8 +201,8 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   transition: opacity 240ms var(--ease-arrive);
 }
 @media (hover: hover) and (pointer: fine) {
-  .avatar:hover::after { opacity: 0.28; }
-  .avatar:hover img { filter: contrast(1.08) saturate(1.05); }
+  .avatar:hover::after { opacity: 0.5; }
+  .avatar:hover img { filter: contrast(1.12) saturate(1.08); }
 }
 
 .profile__text {
