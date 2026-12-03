@@ -25,8 +25,8 @@ DNS records for Spaceship (Domain Manager → jadeadesign.com → Nameservers & 
 Remove Spaceship's default parking records or URL forwards.
 
 Steps:
-1. [ ] Add the records above at Spaceship. The Claude in Chrome extension wasn't connected, so the user adds them by hand (or connects the extension).
-2. [ ] Set the custom domain on Pages: `gh api -X PUT repos/Jimadesina/Portfolio/pages -f cname=jadeadesign.com` (apex is primary; www redirects to it).
+1. [ ] Add the records above at Spaceship. The user is adding them by hand.
+2. [x] (2026-12-03) Set the custom domain on Pages: `gh api -X PUT repos/Jimadesina/Portfolio/pages -f cname=jadeadesign.com` (apex is primary; www redirects to it).
 3. [ ] Check DNS has propagated: `nslookup jadeadesign.com`, `nslookup www.jadeadesign.com`.
 4. [ ] Once GitHub issues the certificate, enforce HTTPS: `gh api -X PUT repos/Jimadesina/Portfolio/pages -F https_enforced=true`.
 5. [ ] Optional: verify the domain on the GitHub account (Settings → Pages → Add a domain → TXT record at Spaceship) to prevent takeover.
