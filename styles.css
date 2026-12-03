@@ -179,7 +179,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 .avatar img {
   position: absolute;
   left: -7.69px;
-  top: -2.87px;                 /* 8px lower than the original crop (-10.87px): head lower in the tile */
+  top: -8.87px;                 /* 2px lower than the original crop (-10.87px) */
   width: 71.236px;
   height: 89.067px;
   max-width: none;
