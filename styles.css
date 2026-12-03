@@ -204,10 +204,13 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   line-height: 21px;
   color: var(--text-2);
   overflow-wrap: break-word;
-  /* 244px keeps "business thinking." together on the last line of the first paragraph
-     (measured: 229–258px work in Geist 15px; 244 is the middle, so font rendering
-     differences between systems don't bring the orphan back). */
-  max-width: 244px;
+  /* 235px sets the first paragraph as
+       I design mobile apps, websites, / and brands that bring together /
+       functionality, aesthetics, and / business thinking.
+     ("and" starts line 2, "business thinking." stays together). Measured in Geist 15px:
+     229–241px give these breaks; 235 is the middle, so font rendering differences
+     between systems don't shift them. */
+  max-width: 235px;
   text-wrap: pretty;   /* backup: avoids one-word last lines at narrower widths */
 }
 .bio p + p { margin-top: 21px; }
