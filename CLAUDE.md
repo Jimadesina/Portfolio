@@ -57,7 +57,7 @@ For Claude, after the above:
 8. [x] Dependabot PR #4 (actions: checkout v7.0.1, setup-node v7.1.0, upload-pages-artifact v5.0.0, deploy-pages v5.0.1). Tested on its branch first (build passed; deploy refused by the environment rule, as expected). Merged 2026-12-03, and the main deploy succeeded on the new versions. To test future workflow changes the same way, run `gh workflow run deploy.yml --ref <branch>`.
 
 Site content (waiting on the user):
-9. [ ] Email link: the last `#` in `index.html` (marked `TODO`); waiting on the address from the user. Done: X https://x.com/jadea_design, Instagram https://www.instagram.com/jadea_design/, LinkedIn https://www.linkedin.com/in/jadeadesign/ (new tab, `rel="noopener"`); Book a call opens the Cal.com modal (see Code map).
+9. [ ] Email link: the last `#` in `index.html` (marked `TODO`); waiting on the address from the user. Done: X https://x.com/jadea_design, Instagram https://www.instagram.com/jadeadesign/, LinkedIn https://www.linkedin.com/in/jadeadesign/ (new tab, `rel="noopener"`); Book a call opens the Cal.com modal (see Code map).
 10. [ ] Replace the placeholder project folders `images/01-project-one` … `07-project-seven` with real work.
 11. [ ] Animated project covers: postponed, waiting on the project list and delivery choice.
 
