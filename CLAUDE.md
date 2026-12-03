@@ -31,28 +31,34 @@ Steps:
 4. [x] (2026-12-03) Certificate issued for jadeadesign.com and www.jadeadesign.com, and HTTPS enforced. It only came through after the domain was removed and re-added on Pages; it had sat for over an hour with no certificate. Command: `gh api -X PUT repos/Jimadesina/Portfolio/pages -F https_enforced=true`.
 5. [x] (2026-12-03) Domain verified on GitHub (TXT `_github-pages-challenge-Jimadesina` at Spaceship; keep that record, since removing it un-verifies the domain). Verify the domain on the GitHub account (Settings → Pages → Add a domain → TXT record at Spaceship) to prevent takeover.
 
-## Open tasks (as of 2026-12-03)
+## Current progress (updated 2026-12-03, before a Claude Code restart)
 
-Housekeeping (user):
-- [ ] Merge PR #3: version tag, SRI, CSP and workflow hardening. Not live until it's merged.
-- [ ] Revoke the Spaceship API key in Spaceship → API Manager. The local key file was deleted on 2026-12-03 and was never in git.
-- [ ] Restart Claude Code, so the Agentation server (port 4747) binds 127.0.0.1. Until then it listens on all interfaces.
-- [ ] Turn on two-factor login on GitHub and Spaceship (can't be checked from here).
-- [ ] GitHub → Settings → Emails: "Block command line pushes that expose my email". The git email is already the noreply address.
-- [ ] After PR #3 merges, delete the local tag `backup/staging-before-email-rewrite`.
+| Area | Status |
+|---|---|
+| Custom domain jadeadesign.com | ✅ DNS at Spaceship points to GitHub Pages; **domain verified** on GitHub (TXT `_github-pages-challenge-Jimadesina`, keep it) |
+| HTTPS | ✅ Certificate issued for apex + www, **Enforce HTTPS on**; http and www redirect to https://jadeadesign.com |
+| Security hardening PR | ⏳ **PR #3 open** (https://github.com/Jimadesina/Portfolio/pull/3): CSS/JS version tag, PhotoSwipe SRI, CSP on the deployed page, pinned actions with least-privilege permissions, Dependabot config. Mergeable; not live until merged |
+| Repo settings | ✅ `main` protected (PR required, no force-push or delete, admins included); only GitHub-made and verified actions; Dependabot alerts and security fixes on; secret scanning and push protection on |
+| Local machine | ✅ `npm run dev` binds 127.0.0.1; firewall Public rule for Node.js off; git email is the GitHub noreply address; PR #3 commits rewritten to it |
+| Spaceship API key | ✅ Local key file overwritten and deleted (verified never in git, GitHub or logs). ⏳ Key itself not yet revoked in Spaceship |
 
-Site content:
-- [ ] Replace the 5 `#` links in `index.html` (Book a call, Email, X, Instagram, LinkedIn). They're marked `TODO`.
-- [ ] Replace the placeholder project folders `images/01-project-one` … `07-project-seven` with real work.
-- [ ] Animated project covers: postponed, waiting on the project list and delivery choice.
+## Remaining tasks
 
-Done on 2026-12-03:
-- Domain live on HTTPS and verified.
-- Firewall Public rule for Node.js off.
-- `npm run dev` bound to 127.0.0.1.
-- `main` protected; Dependabot on; only trusted actions allowed.
-- PR #3's commits rewritten to the noreply email.
-- Spaceship key file deleted.
+For the user:
+1. [ ] **Merge PR #3** (security hardening and version tag).
+2. [ ] **Revoke the Spaceship API key** in Spaceship → API Manager. HTTPS works and the domain is verified, so the key is no longer needed; the local file is already deleted.
+3. [ ] **Turn on two-factor login on GitHub and on Spaceship.** This can't be checked from here, so ask the user to confirm.
+4. [ ] **Restart Claude Code**, so the Agentation server (port 4747) binds 127.0.0.1. Before the restart it listened on all interfaces; check with `netstat -ano | grep :4747`.
+5. [ ] GitHub → Settings → Emails: tick "Keep my email private" and "Block command line pushes that expose my email".
+
+For Claude, after the above:
+6. [ ] After PR #3 merges: confirm the deploy succeeded and that the live page has the CSP, `integrity=` and `?v=` links. Then delete the local tag `backup/staging-before-email-rewrite` and fast-forward `staging` to `main`.
+7. [ ] After the restart: confirm port 4747 listens on 127.0.0.1 only.
+
+Site content (waiting on the user):
+8. [ ] Replace the 5 `#` links in `index.html` (Book a call, Email, X, Instagram, LinkedIn). They're marked `TODO`.
+9. [ ] Replace the placeholder project folders `images/01-project-one` … `07-project-seven` with real work.
+10. [ ] Animated project covers: postponed, waiting on the project list and delivery choice.
 
 ## Security (reviewed 2026-12-03)
 
