@@ -88,4 +88,4 @@ Search `index.html` for `TODO`:
 ## Change your bio or avatar
 
 - Bio and name: in `index.html`, inside `<aside class="profile">`.
-- Avatar: replace `images/profile/avatar.png` with a portrait of the same shape (4:5).
+- Avatar: `images/profile/avatar.webp`, 400 × 500 (4:5). To change it, export a 4:5 portrait at that size, or ask Claude to convert one.

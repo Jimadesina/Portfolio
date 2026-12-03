@@ -16,6 +16,7 @@
   --btn-bg: #ffffff;
   --btn-text: #1c1d1f;
   --btn-border: #e6e9f0;
+  --btn-lift: 0 1px 2px rgba(28, 29, 31, 0.06), 0 4px 12px rgba(28, 29, 31, 0.08);
   --tooltip-bg: #ffffff;
   --tooltip-text: #1c1d1f;
   --tooltip-border: #e6e9f0;
@@ -54,6 +55,7 @@
   --btn-bg: #3c3d3e;
   --btn-text: #e2e3e9;
   --btn-border: #494b50;
+  --btn-lift: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.35);
   --tooltip-bg: #3c3d3e;
   --tooltip-text: #ffffff;
   --tooltip-border: #494b50;
@@ -74,6 +76,7 @@
     --btn-bg: #3c3d3e;
     --btn-text: #e2e3e9;
     --btn-border: #494b50;
+    --btn-lift: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.35);
     --tooltip-bg: #3c3d3e;
     --tooltip-text: #ffffff;
     --tooltip-border: #494b50;
@@ -180,6 +183,25 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   height: 89.067px;
   max-width: none;
   object-fit: cover;
+  transition: filter 240ms var(--ease-arrive);
+}
+/* Hover: a light ordered dither (4×4 Bayer grid, 1px cells) over the portrait.
+   Overlay blending turns the grid into texture rather than a grey veil, and a touch of
+   contrast keeps the colours from going flat underneath it. */
+.avatar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 width=%274%27 height=%274%27 shape-rendering=%27crispEdges%27><rect x=%270%27 y=%270%27 width=%271%27 height=%271%27 fill=%27%23000000%27/><rect x=%271%27 y=%270%27 width=%271%27 height=%271%27 fill=%27%23888888%27/><rect x=%272%27 y=%270%27 width=%271%27 height=%271%27 fill=%27%23222222%27/><rect x=%273%27 y=%270%27 width=%271%27 height=%271%27 fill=%27%23aaaaaa%27/><rect x=%270%27 y=%271%27 width=%271%27 height=%271%27 fill=%27%23cccccc%27/><rect x=%271%27 y=%271%27 width=%271%27 height=%271%27 fill=%27%23444444%27/><rect x=%272%27 y=%271%27 width=%271%27 height=%271%27 fill=%27%23eeeeee%27/><rect x=%273%27 y=%271%27 width=%271%27 height=%271%27 fill=%27%23666666%27/><rect x=%270%27 y=%272%27 width=%271%27 height=%271%27 fill=%27%23333333%27/><rect x=%271%27 y=%272%27 width=%271%27 height=%271%27 fill=%27%23bbbbbb%27/><rect x=%272%27 y=%272%27 width=%271%27 height=%271%27 fill=%27%23111111%27/><rect x=%273%27 y=%272%27 width=%271%27 height=%271%27 fill=%27%23999999%27/><rect x=%270%27 y=%273%27 width=%271%27 height=%271%27 fill=%27%23ffffff%27/><rect x=%271%27 y=%273%27 width=%271%27 height=%271%27 fill=%27%23777777%27/><rect x=%272%27 y=%273%27 width=%271%27 height=%271%27 fill=%27%23dddddd%27/><rect x=%273%27 y=%273%27 width=%271%27 height=%271%27 fill=%27%23555555%27/></svg>") 0 0 / 4px 4px;
+  image-rendering: pixelated;
+  mix-blend-mode: overlay;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms var(--ease-arrive);
+}
+@media (hover: hover) and (pointer: fine) {
+  .avatar:hover::after { opacity: 0.28; }
+  .avatar:hover img { filter: contrast(1.08) saturate(1.05); }
 }
 
 .profile__text {
@@ -341,11 +363,19 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
-  transition: opacity 150ms ease, transform var(--dur-press) var(--ease-arrive);
+  transition:
+    box-shadow 200ms var(--ease-arrive),
+    transform var(--dur-press) var(--ease-arrive);
 }
 .book-btn:active { transform: scale(0.97); }
+/* Hover: the pill lifts 1px and gains a soft two-layer shadow (Figma "Hover" frame).
+   Pressing still scales it, so the press reads even mid-lift. */
 @media (hover: hover) and (pointer: fine) {
-  .book-btn:hover { opacity: 0.85; }
+  .book-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: inset 0 0 0 1px var(--btn-border), var(--btn-lift);
+  }
+  .book-btn:hover:active { transform: translateY(-1px) scale(0.97); }
 }
 
 .dock-slot {
@@ -611,6 +641,8 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   .card:active,
   .card:hover img,
   .book-btn:active,
+  .book-btn:hover,
+  .book-btn:hover:active,
   .icon-btn:active { transform: none; }
   .tooltip,
   .icon-btn:hover .tooltip { transform: translate(0, -50%); }
