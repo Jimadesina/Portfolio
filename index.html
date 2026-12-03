@@ -53,8 +53,9 @@
 
     <!-- Right rail: "Book a call" + social / theme dock -->
     <div class="rail">
-      <!-- Opens the Cal.com booking page (30-minute call) in a new tab. -->
-      <a class="book-btn" href="https://cal.com/jadeadesign/30min" target="_blank" rel="noopener" aria-label="Book a call (opens Cal.com in a new tab)">Book a call</a>
+      <!-- Opens the booking modal (script.js). Without JavaScript, or with Ctrl/Cmd/middle-click,
+           it stays a normal link to the Cal.com page in a new tab. -->
+      <a class="book-btn" href="https://cal.com/jadeadesign/30min" target="_blank" rel="noopener" aria-haspopup="dialog" aria-controls="booking">Book a call</a>
 
       <div class="dock-slot">
         <div class="dock" id="dock">
@@ -128,6 +129,21 @@
     </div>
 
   </div>
+
+  <!-- Booking modal: Cal.com's calendar, embedded when "Book a call" is first clicked. -->
+  <dialog class="booking" id="booking" aria-labelledby="booking-title">
+    <div class="booking__bar">
+      <h2 class="booking__title" id="booking-title">Book a call</h2>
+      <a class="booking__newtab" href="https://cal.com/jadeadesign/30min" target="_blank" rel="noopener">Open in new tab</a>
+      <button class="booking__close" type="button" aria-label="Close" autofocus>
+        <img src="images/ui/close.svg" width="11.625" height="11.625" alt="">
+      </button>
+    </div>
+    <div class="booking__body">
+      <p class="booking__status" role="status">Loading the calendar…</p>
+      <div class="booking__cal" id="booking-cal"></div>
+    </div>
+  </dialog>
 
   <!-- PhotoSwipe (lightbox) from a CDN; plain-script builds, so no server or build step is needed. -->
   <script src="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/umd/photoswipe.umd.min.js" integrity="sha384-k8EKyYcONphQ7zH4cQ0888JapXwrLTXQl/Ue1/jYgjVYahln1NWpnt2S4IC56LNh" crossorigin="anonymous" defer></script>

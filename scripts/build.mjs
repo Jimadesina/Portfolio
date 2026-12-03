@@ -163,7 +163,7 @@ async function buildSite() {
 
 // Hardens the deployed index.html (the source file is left alone, so local dev keeps
 // the Agentation toolbar): drops the dev-only block, then adds a Content-Security-Policy
-// so the page runs only its own scripts and PhotoSwipe from jsDelivr. Inline scripts
+// so the page runs only its own scripts, PhotoSwipe from jsDelivr and Cal.com's embed. Inline scripts
 // are allowed by hash, so editing one only needs a rebuild, not a policy change.
 async function securePage() {
   const page = path.join(SITE, "index.html");
@@ -178,11 +178,13 @@ async function securePage() {
     .map((m) => `'sha256-${createHash("sha256").update(m[1].replace(/\r\n?/g, "\n")).digest("base64")}'`);
   const csp = [
     "default-src 'self'",
-    `script-src 'self' https://cdn.jsdelivr.net ${inline.join(" ")}`,
+    // app.cal.com: the booking modal's embed script and calendar frame (script.js, part 6).
+    `script-src 'self' https://cdn.jsdelivr.net https://app.cal.com ${inline.join(" ")}`,
+    "frame-src https://app.cal.com https://cal.com",
     "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
     "font-src https://fonts.gstatic.com",
     "img-src 'self' data: blob:",
-    "connect-src 'self'",
+    "connect-src 'self' https://app.cal.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'none'"

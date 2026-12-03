@@ -5,6 +5,7 @@
   - Social dock + theme switcher (System / Dark / Light)
   - PhotoSwipe lightbox with zoom-from-card and a thumbnail strip
   - Motion: card entrance on scroll, bio height, dock pill morphs, theme crossfade
+  - Booking modal: "Book a call" opens Cal.com's calendar in a dialog
 */
 (function () {
   "use strict";
@@ -684,4 +685,136 @@
       card.removeAttribute("aria-busy");
     });
   }
+
+  /* ------------------------------------------------------------------------
+     6. Booking modal (Cal.com)
+     ------------------------------------------------------------------------ */
+
+  // "Book a call" opens Cal.com's calendar in a <dialog> instead of leaving the site.
+  // Cal.com's embed script loads on the first click only, so the page stays light for
+  // everyone else. A modified click (Ctrl/Cmd/Shift/middle) still opens the link in a
+  // new tab, and so does the plain link if JavaScript or <dialog> isn't available.
+  (function booking() {
+    var CAL_LINK = "jadeadesign/30min";
+    var CAL_ORIGIN = "https://cal.com";            // where the booking page lives (the calendar frame)
+    var CAL_SCRIPT = "https://app.cal.com/embed/embed.js";
+    var NS = "booking";
+    var link = document.querySelector(".book-btn");
+    var dialog = document.getElementById("booking");
+    if (!link || !dialog || typeof dialog.showModal !== "function") return;
+
+    var status = dialog.querySelector(".booking__status");
+    var closeBtn = dialog.querySelector(".booking__close");
+    var loaded = false;
+    var failTimer = 0;
+    var closeTimer = 0;
+    var prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+    function theme() {
+      var t = root.dataset.theme;
+      if (t === "dark" || t === "light") return t;
+      return prefersDark.matches ? "dark" : "light";
+    }
+
+    function showFallback() {
+      if (dialog.classList.contains("is-ready")) return;
+      status.textContent = "The calendar didn’t load. ";
+      var a = document.createElement("a");
+      a.href = link.href;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "Open it on Cal.com";
+      status.appendChild(a);
+    }
+
+    function loadCal() {
+      loaded = true;
+      // Cal.com's own loader snippet (from their embed docs): queues calls until
+      // embed.js arrives, then replays them.
+      (function (C, A, L) {
+        var p = function (a, ar) { a.q.push(ar); };
+        var d = C.document;
+        C.Cal = C.Cal || function () {
+          var cal = C.Cal;
+          var ar = arguments;
+          if (!cal.loaded) {
+            cal.ns = {};
+            cal.q = cal.q || [];
+            var s = d.createElement("script");
+            s.src = A;
+            s.onerror = showFallback;
+            d.head.appendChild(s);
+            cal.loaded = true;
+          }
+          if (ar[0] === L) {
+            var api = function () { p(api, arguments); };
+            var namespace = ar[1];
+            api.q = api.q || [];
+            if (typeof namespace === "string") {
+              cal.ns[namespace] = cal.ns[namespace] || api;
+              p(cal.ns[namespace], ar);
+              p(cal, ["initNamespace", namespace]);
+            } else p(cal, ar);
+            return;
+          }
+          p(cal, ar);
+        };
+      })(window, CAL_SCRIPT, "init");
+
+      window.Cal("init", NS, { origin: CAL_ORIGIN });
+      var cal = window.Cal.ns[NS];
+      cal("inline", {
+        elementOrSelector: "#booking-cal",
+        calLink: CAL_LINK,
+        config: { layout: "month_view", theme: theme() }
+      });
+      cal("ui", { theme: theme(), layout: "month_view", hideEventTypeDetails: false });
+      cal("on", {
+        action: "linkReady",
+        callback: function () {
+          clearTimeout(failTimer);
+          dialog.classList.add("is-ready");
+        }
+      });
+      cal("on", { action: "linkFailed", callback: showFallback });
+      failTimer = setTimeout(showFallback, 20000);   // generous: a cold Cal.com load can take ~8s
+    }
+
+    function open(e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      clearTimeout(closeTimer);
+      dialog.classList.remove("is-closing");
+      if (!dialog.open) dialog.showModal();
+      if (!loaded) loadCal();
+      else window.Cal.ns[NS]("ui", { theme: theme() });   // follow a theme change since last time
+    }
+
+    function close() {
+      if (!dialog.open || dialog.classList.contains("is-closing")) return;
+      dialog.classList.add("is-closing");
+      closeTimer = setTimeout(function () {
+        dialog.classList.remove("is-closing");
+        dialog.close();                    // focus returns to "Book a call"
+      }, reduceMotion.matches ? 120 : 160);
+    }
+
+    // Warm up the connection when the pointer or focus reaches the button.
+    function warm() {
+      if (document.querySelector('link[href="' + CAL_ORIGIN + '"]')) return;
+      var l = document.createElement("link");
+      l.rel = "preconnect";
+      l.href = CAL_ORIGIN;
+      document.head.appendChild(l);
+    }
+
+    link.addEventListener("click", open);
+    link.addEventListener("pointerenter", warm, { once: true });
+    link.addEventListener("focus", warm, { once: true });
+    closeBtn.addEventListener("click", close);
+    // Escape: animate out instead of the dialog's instant close.
+    dialog.addEventListener("cancel", function (e) { e.preventDefault(); close(); });
+    // A click on the backdrop lands on the <dialog> itself (its content fills the panel).
+    dialog.addEventListener("click", function (e) { if (e.target === dialog) close(); });
+  })();
 })();

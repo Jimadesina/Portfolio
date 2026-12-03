@@ -649,6 +649,130 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 }
 
 /* ==========================================================================
+   Booking modal: Cal.com's calendar inside a native <dialog> (script.js, part 6).
+   Same language as the lightbox: blurred backdrop, rounded panel, pill close button.
+   ========================================================================== */
+.booking {
+  width: min(1000px, calc(100vw - 48px));
+  height: min(720px, calc(100dvh - 48px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 24px 64px rgba(15, 16, 16, 0.24);
+  overflow: hidden;
+}
+.booking[open] {
+  display: flex;
+  flex-direction: column;
+  animation: booking-in 280ms var(--ease-arrive);
+}
+.booking::backdrop {
+  background: rgba(15, 16, 16, 0.5);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.booking[open]::backdrop { animation: fade-in 280ms ease; }
+/* Leaving is quicker than arriving, so closing never feels like waiting. */
+.booking.is-closing { animation: booking-out 160ms ease forwards; }
+.booking.is-closing::backdrop { animation: fade-out 160ms ease forwards; }
+@keyframes booking-in  { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+@keyframes booking-out { to   { opacity: 0; transform: translateY(6px) scale(0.98); } }
+
+/* The page behind doesn't scroll while the modal is open. */
+:root:has(.booking[open]) { overflow: hidden; }
+
+.booking__bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: none;
+  height: 60px;
+  padding: 0 12px 0 24px;
+}
+.booking__title {
+  margin-right: auto;
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.booking__newtab {
+  font-size: 13px;
+  line-height: 15.6px;
+  color: var(--text-2);
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+.booking__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--btn-bg);
+  box-shadow: inset 0 0 0 1px var(--btn-border);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-arrive);
+}
+.booking__close:active { transform: scale(0.94); }
+@media (hover: hover) and (pointer: fine) {
+  .booking__newtab:hover { color: var(--text); }
+  .booking__close:hover { box-shadow: inset 0 0 0 1px var(--btn-border), var(--btn-lift); }
+}
+
+.booking__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.booking__status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 0.3em;                   /* flex drops the space between the message and its link */
+  padding: 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-3);
+  transition: opacity 200ms ease;
+}
+.booking__status a { color: var(--text); }
+.booking.is-ready .booking__status { opacity: 0; pointer-events: none; }
+.booking__cal {
+  position: relative;
+  min-height: 100%;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+.booking.is-ready .booking__cal { opacity: 1; }
+
+/* Phones: a full-screen sheet with the bar on top. */
+@media (max-width: 599px) {
+  .booking {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .booking__bar { padding-left: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booking[open] { animation: fade-in 200ms ease; }
+  .booking.is-closing { animation: fade-out 120ms ease forwards; }
+  .booking__close:active { transform: none; }
+}
+
+/* ==========================================================================
    Lightbox (PhotoSwipe), from the Figma frame "Portfolio/web-1" (node 304:31075).
    The page stays faintly visible behind an 86% black, 8px blur backdrop.
    Controls are the dark dock pills; the lightbox is dark in both themes.
