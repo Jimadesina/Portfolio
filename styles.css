@@ -182,25 +182,6 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   inset: 0;
   width: 100%;
   height: 100%;
-  transition: filter 240ms var(--ease-arrive);
-}
-/* Hover: a light ordered dither (4×4 Bayer grid, 1px cells) over the portrait.
-   Overlay blending turns the grid into texture rather than a grey veil, and a touch of
-   contrast keeps the colours from going flat underneath it. */
-.avatar::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: url("data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 width=%274%27 height=%274%27 shape-rendering=%27crispEdges%27><rect x=%270%27 y=%270%27 width=%271%27 height=%271%27 fill=%27%23000000%27/><rect x=%271%27 y=%270%27 width=%271%27 height=%271%27 fill=%27%23888888%27/><rect x=%272%27 y=%270%27 width=%271%27 height=%271%27 fill=%27%23222222%27/><rect x=%273%27 y=%270%27 width=%271%27 height=%271%27 fill=%27%23aaaaaa%27/><rect x=%270%27 y=%271%27 width=%271%27 height=%271%27 fill=%27%23cccccc%27/><rect x=%271%27 y=%271%27 width=%271%27 height=%271%27 fill=%27%23444444%27/><rect x=%272%27 y=%271%27 width=%271%27 height=%271%27 fill=%27%23eeeeee%27/><rect x=%273%27 y=%271%27 width=%271%27 height=%271%27 fill=%27%23666666%27/><rect x=%270%27 y=%272%27 width=%271%27 height=%271%27 fill=%27%23333333%27/><rect x=%271%27 y=%272%27 width=%271%27 height=%271%27 fill=%27%23bbbbbb%27/><rect x=%272%27 y=%272%27 width=%271%27 height=%271%27 fill=%27%23111111%27/><rect x=%273%27 y=%272%27 width=%271%27 height=%271%27 fill=%27%23999999%27/><rect x=%270%27 y=%273%27 width=%271%27 height=%271%27 fill=%27%23ffffff%27/><rect x=%271%27 y=%273%27 width=%271%27 height=%271%27 fill=%27%23777777%27/><rect x=%272%27 y=%273%27 width=%271%27 height=%271%27 fill=%27%23dddddd%27/><rect x=%273%27 y=%273%27 width=%271%27 height=%271%27 fill=%27%23555555%27/></svg>") 0 0 / 4px 4px;
-  image-rendering: pixelated;
-  mix-blend-mode: overlay;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 240ms var(--ease-arrive);
-}
-@media (hover: hover) and (pointer: fine) {
-  .avatar:hover::after { opacity: 0.5; }
-  .avatar:hover img { filter: contrast(1.12) saturate(1.08); }
 }
 
 .profile__text {
