@@ -40,16 +40,16 @@ Steps:
 | Security hardening | ✅ PR #3 merged and deployed: the live page has the CSP, 3 `integrity=` hashes and `?v=` links; a headless browser check shows 7 cards and no console errors |
 | Repo settings | ✅ `main` protected (PR required, no force-push or delete, admins included); only GitHub-made and verified actions; Dependabot alerts and security fixes on; secret scanning and push protection on |
 | Local machine | ✅ `npm run dev` and Agentation (4747) both bind 127.0.0.1; firewall Public rule for Node.js off; git email is the GitHub noreply address; PR #3 commits rewritten to it |
-| Spaceship API key | ✅ Local key file overwritten and deleted (verified never in git, GitHub or logs). ⏳ Key itself not yet revoked in Spaceship |
+| Spaceship API key | ✅ Local key file overwritten and deleted (verified never in git, GitHub or logs). ✅ Key revoked in Spaceship (user confirmed). Future DNS changes need a new key |
 
 ## Remaining tasks
 
 For the user:
 1. [x] Merge PR #3 (merged 2026-12-03).
-2. [ ] **Revoke the Spaceship API key** in Spaceship → API Manager. HTTPS works and the domain is verified, so the key is no longer needed; the local file is already deleted.
+2. [x] (user confirmed 2026-12-03) Revoke the Spaceship API key in Spaceship → API Manager. HTTPS works and the domain is verified, so the key is no longer needed; the local file is already deleted.
 3. [ ] **Turn on two-factor login on GitHub and on Spaceship.** This can't be checked from here, so ask the user to confirm.
 4. [x] Restart Claude Code (done; 4747 now on 127.0.0.1), so the Agentation server (port 4747) binds 127.0.0.1. Before the restart it listened on all interfaces; check with `netstat -ano | grep :4747`.
-5. [ ] GitHub → Settings → Emails: tick "Keep my email private" and "Block command line pushes that expose my email".
+5. [x] (user confirmed 2026-12-03; the public profile shows no email) GitHub → Settings → Emails: tick "Keep my email private" and "Block command line pushes that expose my email".
 
 For Claude, after the above:
 6. [x] (done 2026-12-03) After PR #3 merges: confirm the deploy succeeded and that the live page has the CSP, `integrity=` and `?v=` links. Then delete the local tag `backup/staging-before-email-rewrite` and fast-forward `staging` to `main`.
