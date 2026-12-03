@@ -1,0 +1,165 @@
+/*
+  scripts/build.mjs — turns the folders in images/ into the project grid.
+
+  You never edit code to add work. Each folder in images/ is one project:
+
+    images/
+      01-banking-app/        <- folder name sets the order (01, 02, ...) and the title
+        01.png               <- images show in file-name order; the first is the card cover
+        02.png
+        info.txt             <- optional, see below
+      02-brand-identity/
+        ...
+
+  info.txt (every line optional):
+    title: Banking App            (default: from the folder name, "01-banking-app" -> "Banking App")
+    description: Mobile banking redesign
+    size: tall | short            (default: from the cover's shape; portrait -> tall, landscape -> short)
+    cover: 03.png                 (default: the first image)
+
+  What it makes (both are generated, never edit them, both are git-ignored):
+    media/<project>/<image>-thumb.webp   160px wide   lightbox thumbnail strip
+    media/<project>/<image>-card.webp    720px wide   grid card + zoom placeholder
+    media/<project>/<image>-full.webp   2000px wide   lightbox slide (never enlarged)
+    projects.js                          the list the page reads, with every image's size
+
+  Usage:
+    node scripts/build.mjs           generate media/ and projects.js (npm run build)
+    node scripts/build.mjs --site    also assemble the deployable site in _site/ (npm run build:site)
+*/
+import sharp from "sharp";
+import fs from "node:fs/promises";
+import path from "node:path";
+
+const ROOT = process.cwd();
+const SRC = path.join(ROOT, "images");
+const MEDIA = path.join(ROOT, "media");
+const SITE = path.join(ROOT, "_site");
+const SKIP_FOLDERS = new Set(["profile", "ui"]);       // site assets, not projects
+const IMAGE_EXT = /\.(png|jpe?g|webp|avif)$/i;
+const VARIANTS = { thumb: 160, card: 720, full: 2000 };
+const QUALITY = 82;
+
+const byName = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+const posix = (p) => p.split(path.sep).join("/");
+
+function titleFromFolder(name) {
+  return name
+    .replace(/^\d+[\s._-]*/, "")             // "01-banking-app" -> "banking-app"
+    .replace(/[-_]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .trim() || name;
+}
+
+async function readInfo(dir) {
+  const info = {};
+  try {
+    const text = await fs.readFile(path.join(dir, "info.txt"), "utf8");
+    for (const line of text.split(/\r?\n/)) {
+      const m = line.match(/^\s*(\w+)\s*:\s*(.*?)\s*$/);
+      if (m) info[m[1].toLowerCase()] = m[2];
+    }
+  } catch { /* no info.txt: defaults */ }
+  return info;
+}
+
+async function isFresh(out, srcStat) {
+  try {
+    return (await fs.stat(out)).mtimeMs >= srcStat.mtimeMs;
+  } catch {
+    return false;
+  }
+}
+
+// Makes the three sizes of one image (skipping any that are already up to date)
+// and returns the full variant's pixel size for the lightbox.
+async function processImage(srcFile, outBase, made) {
+  const srcStat = await fs.stat(srcFile);
+  const meta = await sharp(srcFile).metadata();
+  const result = {};
+  for (const [variant, width] of Object.entries(VARIANTS)) {
+    const out = `${outBase}-${variant}.webp`;
+    made.add(out);
+    const w = Math.min(width, meta.width);
+    const h = Math.round((meta.height * w) / meta.width);
+    if (!(await isFresh(out, srcStat))) {
+      await sharp(srcFile).rotate().resize({ width: w, withoutEnlargement: true })
+        .webp({ quality: QUALITY }).toFile(out);
+    }
+    result[variant] = { src: posix(path.relative(ROOT, out)), w, h };
+  }
+  return result;
+}
+
+async function buildProjects() {
+  await fs.mkdir(MEDIA, { recursive: true });
+  const made = new Set();
+  const projects = [];
+
+  const folders = (await fs.readdir(SRC, { withFileTypes: true }))
+    .filter((d) => d.isDirectory() && !SKIP_FOLDERS.has(d.name) && !/^[._]/.test(d.name))
+    .map((d) => d.name)
+    .sort(byName);
+
+  for (const folder of folders) {
+    const dir = path.join(SRC, folder);
+    const files = (await fs.readdir(dir)).filter((f) => IMAGE_EXT.test(f)).sort(byName);
+    if (!files.length) {
+      console.warn(`  skipped ${folder}/ (no images)`);
+      continue;
+    }
+    const info = await readInfo(dir);
+    const outDir = path.join(MEDIA, folder);
+    await fs.mkdir(outDir, { recursive: true });
+
+    const images = [];
+    for (const file of files) {
+      const v = await processImage(path.join(dir, file), path.join(outDir, path.parse(file).name), made);
+      images.push({ file, ...v });
+    }
+
+    const cover = images.find((i) => i.file === info.cover) || images[0];
+    const size = info.size === "tall" || info.size === "short"
+      ? info.size
+      : (cover.full.w > cover.full.h * 1.05 ? "short" : "tall");
+
+    projects.push({
+      title: info.title || titleFromFolder(folder),
+      description: info.description || "",
+      size,
+      cover: cover.card,
+      images: images.map((i) => ({ src: i.full.src, w: i.full.w, h: i.full.h, thumb: i.thumb.src, card: i.card.src }))
+    });
+    console.log(`  ${folder}/  ${images.length} image${images.length === 1 ? "" : "s"}, ${size}`);
+  }
+
+  // Remove generated files whose source image is gone.
+  for (const entry of await fs.readdir(MEDIA, { recursive: true, withFileTypes: true })) {
+    const full = path.join(entry.parentPath ?? entry.path, entry.name);
+    if (entry.isFile() && !made.has(full)) await fs.rm(full);
+  }
+
+  const js =
+    "/* Generated by scripts/build.mjs from the folders in images/. Do not edit:\n" +
+    "   add, remove or rename image folders instead, then run npm run build. */\n" +
+    "window.projects = " + JSON.stringify(projects, null, 2) + ";\n";
+  await fs.writeFile(path.join(ROOT, "projects.js"), js);
+  return projects;
+}
+
+async function buildSite() {
+  await fs.rm(SITE, { recursive: true, force: true });
+  await fs.mkdir(SITE, { recursive: true });
+  const copy = ["index.html", "styles.css", "script.js", "projects.js", "media", "images/ui", "images/profile"];
+  for (const item of copy) {
+    await fs.cp(path.join(ROOT, item), path.join(SITE, item), { recursive: true });
+  }
+  await fs.writeFile(path.join(SITE, ".nojekyll"), "");   // GitHub Pages: serve files as they are
+}
+
+const projects = await buildProjects();
+console.log(`Built ${projects.length} project${projects.length === 1 ? "" : "s"} -> projects.js, media/`);
+if (process.argv.includes("--site")) {
+  await buildSite();
+  console.log("Site assembled in _site/");
+}

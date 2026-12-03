@@ -1,66 +1,80 @@
 # Portfolio
 
-A plain HTML, CSS and JavaScript site. There are no frameworks and no build step.
+A plain HTML, CSS and JavaScript site. **You never edit code to add work:** drop images into
+a folder and the site builds the grid, the lightbox and optimised images by itself.
 
 | File | What it does |
 | --- | --- |
+| `images/` | **Your projects.** One folder per project, plus `profile/` (avatar) and `ui/` (icons) |
 | `index.html` | The page itself |
 | `styles.css` | All colours, sizes and layouts (desktop, tablet, mobile) |
 | `script.js` | Builds the grid, the lightbox, the bio toggle and the theme switcher |
-| `projects.js` | **Your projects.** This is the only file you edit to add work |
-| `images/` | One folder per project, plus `images/profile/` for your avatar |
+| `scripts/build.mjs` | Turns `images/` into optimised images (`media/`) and the project list (`projects.js`) |
+| `.github/workflows/deploy.yml` | Builds and publishes the site to GitHub Pages on every push to `main` |
 
-## Preview it
+`projects.js`, `media/` and `_site/` are generated. Don't edit them; they are not in git.
 
-Double-click `index.html` and it opens in your browser. You need an internet connection,
-because the font (Geist) and the lightbox (PhotoSwipe) load from the web.
+## Add a project
 
-After you change a file, refresh the browser tab (Ctrl + R) to see the change.
+1. **Make a folder in `images/`.** Start the name with a number for its position in the grid,
+   then the project name with dashes: `08-banking-app`. The title on the site comes from the
+   name: "08-banking-app" becomes **Banking App**.
+2. **Put the images in it**, named in the order they should show: `01.png`, `02.png`, ...
+   PNG, JPG, WebP and AVIF all work, at any size (around 2000 px wide is plenty).
+   The first image is the card cover. A portrait cover makes a tall card, a landscape cover
+   a short one.
+3. **Publish:** push to `main` (or drag the folder into the repository on github.com, which
+   commits it for you). The site rebuilds and goes live in a minute or two.
 
-## Add a new project
+That's all. To see it on your computer first, run `npm run dev` and open http://localhost:3000.
 
-1. **Pick a short name for the project folder** (the "slug"). Use lowercase letters and
-   dashes, no spaces. For example: `banking-app`.
+### Optional: info.txt
 
-2. **Make the folder** `images/banking-app/` and put the project's images in it.
-   Number them so they stay in order: `01.png`, `02.png`, `03.png`, and so on.
-   PNG, JPG and WebP all work. Any size works; around 2000 px wide is plenty.
+To change the defaults, add an `info.txt` to the folder. Every line is optional:
 
-3. **Open `projects.js`**, copy one of the `{ ... },` blocks and paste it where you want
-   the card to appear (the list runs top to bottom in the order the cards fill the grid). Then edit it:
+```
+title: Banking App
+description: Neobank for freelancers
+size: short
+cover: 03.png
+```
 
-   ```js
-   {
-     title: "Banking App",              // the project's name
-     slug: "banking-app",               // the folder name from step 1
-     cover: "01.png",                   // the image shown on the card
-     images: ["01.png", "02.png", "03.png"],  // every image in the lightbox, in order
-     size: "tall",                      // "tall" (308 px card) or "short" (200 px card)
-     description: "Neobank for freelancers",  // optional: shown in the lightbox
-   },
-   ```
+- `title`: instead of the name from the folder
+- `description`: shown to screen readers with the gallery
+- `size`: `tall` or `short`, instead of the cover's shape deciding
+- `cover`: which image is on the card, instead of the first
 
-   - Write just the file names: the site looks for them in `images/<slug>/` automatically.
-   - Keep the quotes and the commas at the end of each line.
-   - `size` and `description` are optional. Without `size`, a card is tall.
+## Remove, rename or reorder
 
-4. **Save and refresh the page.** The new card appears in the grid, and clicking it opens
-   the lightbox with all its images and a thumbnail strip. You never need to touch the layout.
+- **Remove:** delete the folder.
+- **Reorder:** change the numbers at the start of the folder names.
+- **Rename:** rename the folder (or set `title:` in `info.txt`).
+- **Replace an image:** overwrite the file. Only changed images are processed again.
 
-## Replace a placeholder project
+The grid places each card in whichever column is shortest, which keeps the columns even.
 
-The seven grey projects (`project-one` … `project-seven`) are placeholders.
-For each one, either:
+## What the build does with your images
 
-- rename the folder, put your images in it and update `title`, `slug`, `cover` and `images`
-  in `projects.js`; or
-- delete its block from `projects.js` (and its folder from `images/`).
+Every image becomes three WebP files: a 160 px thumbnail for the lightbox strip, a 720 px
+version for the grid card, and a full version up to 2000 px for the lightbox (never enlarged).
+Each image's size is recorded too, so the lightbox opens instantly and nothing jumps
+while loading. Your originals stay untouched in `images/` and are not published.
 
-## Remove or reorder projects
+## Commands
 
-- **Remove:** delete its `{ ... },` block from `projects.js`.
-- **Reorder:** move blocks up or down. The grid fills by placing each card in whichever
-  column is currently shortest, which keeps the columns even.
+| Command | What it does |
+| --- | --- |
+| `npm install` | Once, after cloning: installs the build tools |
+| `npm run dev` | Builds, then serves the site at http://localhost:3000 |
+| `npm run build` | Just rebuilds `projects.js` and `media/` (after adding images while `dev` runs) |
+| `npm run build:site` | Builds the deployable site into `_site/` (what GitHub Pages publishes) |
+
+## Publishing (GitHub Pages)
+
+One-time setup: on GitHub open **Settings → Pages → Build and deployment** and set
+**Source** to **GitHub Actions**. After that, every push to `main` publishes the site at
+`https://jimadesina.github.io/Portfolio/`. When you buy a domain, add it under the same
+Settings → Pages screen ("Custom domain") and point the domain's DNS at GitHub.
 
 ## Things still to fill in
 
