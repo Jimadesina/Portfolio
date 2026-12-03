@@ -509,7 +509,7 @@
       pswpModule: window.PhotoSwipe,
       showHideAnimationType: "zoom",
       bgOpacity: 0.86,                // over an 8px backdrop blur (styles.css)
-      loop: true,
+      loop: false,                    // stops at the first and last image; their outer arrow hides
       wheelToZoom: false,
       counter: false,
       zoom: false,
@@ -598,13 +598,16 @@
               if (on) b.setAttribute("aria-current", "true");
               else b.removeAttribute("aria-current");
             });
-            // The active thumbnail always sits in the centre of the strip (the strip's
-            // end padding lets the first and last ones get there too).
+            // The active thumbnail moves to the middle of the strip where it can; near the
+            // ends the strip stops at its edge, so the first image's thumbnail is leftmost
+            // and the last image's is rightmost (Figma "Update" frames).
             var active = buttons[current];
             if (active && el.clientWidth) {
+              var maxLeft = Math.max(0, el.scrollWidth - el.clientWidth);
               var left = active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2;
+              left = Math.min(maxLeft, Math.max(0, left));
               var smooth = !firstScroll && !reduceMotion.matches;
-              el.scrollTo({ left: Math.max(0, left), behavior: smooth ? "smooth" : "auto" });
+              el.scrollTo({ left: left, behavior: smooth ? "smooth" : "auto" });
               firstScroll = false;
             }
           }
