@@ -174,12 +174,12 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   height: 56px;
   border-radius: var(--radius-avatar);
   overflow: hidden;
-  background: #024e2b;           /* the portrait's own green, behind the strip the lowered photo leaves at the top */
+  background: #024e2b;           /* the portrait's own green, so any edge the crop leaves blends in */
 }
 .avatar img {
   position: absolute;
   left: -7.69px;
-  top: 5.13px;                  /* 16px lower than the original crop (-10.87px), so the head sits lower in the tile */
+  top: -2.87px;                 /* 8px lower than the original crop (-10.87px): head lower in the tile */
   width: 71.236px;
   height: 89.067px;
   max-width: none;
@@ -274,6 +274,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   font-size: 13px;
   line-height: 15.6px;
   color: var(--text-3);
+  text-wrap: balance;   /* if it wraps, both lines carry words; "by Abubakri" is joined by &nbsp; */
 }
 
 /* --- Projects --- */
@@ -613,6 +614,14 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
     --dock-h: 112px;               /* mailbox (50) + 12 + theme button (50) */
   }
   .grid { --cols: 2; }
+
+  /* Tablet and mobile: the bio runs the full width of the project grid below it.
+     The intro spans both columns; "Book a call" overlaps its top-right corner, beside
+     the avatar, where the intro has no text. */
+  .profile__intro { grid-column: 1 / -1; grid-row: 1; }
+  .book-btn { grid-column: 2; grid-row: 1; }
+  .profile__text { width: 100%; }
+  .bio { max-width: none; }
 }
 
 /* Mobile (mobile.png, 412px): 1 column */
