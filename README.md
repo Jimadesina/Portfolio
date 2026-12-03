@@ -80,10 +80,10 @@ Settings → Pages screen ("Custom domain") and point the domain's DNS at GitHub
 
 Search `index.html` for `TODO`:
 
-- **Book a call:** your booking link.
 - **Email:** change `#` to `mailto:you@example.com`. The email shown in the tooltip is
   the text inside `<span class="tooltip">` next to it.
-- **X, Instagram, LinkedIn:** your profile URLs.
+
+Book a call (Cal.com) and the X, Instagram and LinkedIn links are already set.
 
 ## Change your bio or avatar
 
