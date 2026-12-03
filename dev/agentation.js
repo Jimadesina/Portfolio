@@ -9,14 +9,15 @@
   React and Agentation come from esm.sh, pinned to one React version so the page
   only ever has a single copy of React. There is still no build step.
 
-  Optional: to send notes straight to the agent instead of copying them, run
-  `npx -y agentation-mcp server` and set ENDPOINT below to "http://localhost:4747".
+  Notes sync to the agentation-mcp server at ENDPOINT (run by Claude Code as an
+  MCP server: `claude mcp add agentation -- npx -y agentation-mcp server`).
+  Set ENDPOINT to "" to go back to copy-and-paste only.
 */
 import { createElement } from "https://esm.sh/react@19.1.0";
 import { createRoot } from "https://esm.sh/react-dom@19.1.0/client?deps=react@19.1.0";
 import { Agentation } from "https://esm.sh/agentation@3.1.2?deps=react@19.1.0,react-dom@19.1.0";
 
-const ENDPOINT = ""; // e.g. "http://localhost:4747"
+const ENDPOINT = "http://localhost:4747"; // agentation-mcp server; "" to only copy notes
 
 const host = document.createElement("div");
 host.id = "agentation-root";
