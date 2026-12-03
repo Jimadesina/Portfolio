@@ -76,14 +76,10 @@ One-time setup: on GitHub open **Settings → Pages → Build and deployment** a
 `https://jimadesina.github.io/Portfolio/`. When you buy a domain, add it under the same
 Settings → Pages screen ("Custom domain") and point the domain's DNS at GitHub.
 
-## Things still to fill in
+## Contact links
 
-Search `index.html` for `TODO`:
-
-- **Email:** change `#` to `mailto:you@example.com`. The email shown in the tooltip is
-  the text inside `<span class="tooltip">` next to it.
-
-Book a call (Cal.com) and the X, Instagram and LinkedIn links are already set.
+Email, Book a call (Cal.com), X, Instagram and LinkedIn are all set in `index.html`. To change
+the email, update both the `mailto:` link and the text inside the `<span class="tooltip">` next to it.
 
 ## Change your bio or avatar
 
