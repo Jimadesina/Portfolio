@@ -47,7 +47,7 @@ Steps:
 For the user:
 1. [x] Merge PR #3 (merged 2026-12-03).
 2. [x] (user confirmed 2026-12-03) Revoke the Spaceship API key in Spaceship → API Manager. HTTPS works and the domain is verified, so the key is no longer needed; the local file is already deleted.
-3. [ ] **Turn on two-factor login on GitHub and on Spaceship.** This can't be checked from here, so ask the user to confirm.
+3. [x] (closed by the user 2026-12-03) Two-factor login on GitHub and Spaceship. The user will turn it on later themselves, so don't raise it again unless asked.
 4. [x] Restart Claude Code (done; 4747 now on 127.0.0.1), so the Agentation server (port 4747) binds 127.0.0.1. Before the restart it listened on all interfaces; check with `netstat -ano | grep :4747`.
 5. [x] (user confirmed 2026-12-03; the public profile shows no email) GitHub → Settings → Emails: tick "Keep my email private" and "Block command line pushes that expose my email".
 
