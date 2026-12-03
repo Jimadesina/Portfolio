@@ -174,16 +174,14 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   height: 56px;
   border-radius: var(--radius-avatar);
   overflow: hidden;
-  background: #024e2b;           /* the portrait's own green, so any edge the crop leaves blends in */
 }
+/* The portrait file is already the finished tile (224px square = 4x, rounded corners
+   and a thin #e6e9f0 rim baked in), so it fills the box as is, with no crop. */
 .avatar img {
   position: absolute;
-  left: -7.69px;
-  top: -8.87px;                 /* 2px lower than the original crop (-10.87px) */
-  width: 71.236px;
-  height: 89.067px;
-  max-width: none;
-  object-fit: cover;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   transition: filter 240ms var(--ease-arrive);
 }
 /* Hover: a light ordered dither (4×4 Bayer grid, 1px cells) over the portrait.
