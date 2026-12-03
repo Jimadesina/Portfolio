@@ -1,0 +1,85 @@
+# Portfolio — notes for Claude
+
+Personal design portfolio: a static site (plain HTML/CSS/JS, no framework) with a masonry project grid and a PhotoSwipe lightbox.
+
+## Hosting and domain
+
+- **Host:** GitHub Pages, repo `Jimadesina/Portfolio`. Pages source is **GitHub Actions** (`.github/workflows/deploy.yml`); there is no `gh-pages` branch and no CNAME file is needed.
+- **Deploys:** every push to `main` builds and publishes (`npm ci` → `npm run build:site` → upload `_site/`). Pushing to `staging` does not deploy.
+- **Domain:** `jadeadesign.com`, bought at **Spaceship**, which also hosts the DNS.
+- **Default URL (before the domain):** https://jimadesina.github.io/Portfolio/
+
+### Custom domain setup (in progress)
+
+DNS records for Spaceship (Domain Manager → jadeadesign.com → Nameservers & DNS):
+
+| Type  | Host  | Value |
+|-------|-------|-------|
+| A     | `@`   | 185.199.108.153 |
+| A     | `@`   | 185.199.109.153 |
+| A     | `@`   | 185.199.110.153 |
+| A     | `@`   | 185.199.111.153 |
+| AAAA  | `@`   | 2606:50c0:8000::153, 2606:50c0:8001::153, 2606:50c0:8002::153, 2606:50c0:8003::153 (optional) |
+| CNAME | `www` | jimadesina.github.io |
+
+Remove Spaceship's default parking records or URL forwards.
+
+Steps:
+1. [ ] Add the records above at Spaceship. The Claude in Chrome extension wasn't connected, so the user adds them by hand (or connects the extension).
+2. [ ] Set the custom domain on Pages: `gh api -X PUT repos/Jimadesina/Portfolio/pages -f cname=jadeadesign.com` (apex is primary; www redirects to it).
+3. [ ] Check DNS has propagated: `nslookup jadeadesign.com`, `nslookup www.jadeadesign.com`.
+4. [ ] Once GitHub issues the certificate, enforce HTTPS: `gh api -X PUT repos/Jimadesina/Portfolio/pages -F https_enforced=true`.
+5. [ ] Optional: verify the domain on the GitHub account (Settings → Pages → Add a domain → TXT record at Spaceship) to prevent takeover.
+
+## Git workflow
+
+- Work on `staging`; the user reviews through a PR to `main` and merges it themselves. Never push straight to `main`.
+- Leave `.claude/` and `skills-lock.json` untracked.
+- GitHub CLI: `C:\Program Files\GitHub CLI\gh.exe` (logged in as Jimadesina). If plain `gh` isn't on PATH, use the full path; in Git Bash it's `"/c/Program Files/GitHub CLI/gh.exe"`.
+
+## Adding work (no code)
+
+Each folder in `images/` is one project. `scripts/build.mjs` documents this in full.
+
+- The folder name sets the order and title, e.g. `01-banking-app/`. Images show in file-name order, and the first is the cover.
+- Optional `info.txt` with `title:`, `description:`, `size: tall|short` and `cover:` lines.
+- `images/profile/` and `images/ui/` are site assets, not projects. Folders starting with `.` or `_` are skipped.
+- The build writes WebP variants to `media/` (thumb 160, card 720, full 2000) and generates `projects.js`. Both are generated and git-ignored, so never edit them. `_site/` is also generated.
+
+## Commands
+
+- `npm run build`: generate `media/` and `projects.js`.
+- `npm run build:site`: the same, plus assemble `_site/` for deploying.
+- `npm run dev`: build, then serve on http://localhost:3000.
+  - Don't restart the dev server after it gets killed for low memory unless the user asks.
+
+## Code map
+
+- `index.html`: the page. It loads PhotoSwipe 5.4.4 from a CDN, and on localhost only it injects `dev/agentation.js`.
+- `script.js`:
+  - Grid and card reveal (non-uniform stagger).
+  - Bio word roll.
+  - Tooltip warmth.
+  - The lightbox (`openProject`, `paddingFn`, thumbnail strip, blur on open/close).
+- `styles.css`: the lightbox section is near the end; its tokens are the `--lb-*` variables on `.pswp`.
+- `dev/agentation.js`: Agentation annotation toolbar for local feedback, talking to the agentation-mcp server at http://localhost:4747. It isn't deployed.
+
+## Design decisions
+
+- **Motion** follows Emil Kowalski's rules:
+  - Strong ease-out `cubic-bezier(0.23,1,0.32,1)` for arriving; ease-in-out `cubic-bezier(0.77,0,0.175,1)` for travel.
+  - Press scale about 0.96.
+  - Tooltips show after a 250ms delay, then instantly while warm.
+  - Hover effects only under `(hover: hover) and (pointer: fine)`.
+  - Reduced motion keeps the fades.
+- **Lightbox** follows the Figma file `Design_playground`, node 304:31075:
+  - Black backdrop with an 8px blur and 16px image radius.
+  - 50px pill buttons; the close X turns white on hover and has a "Close" tooltip.
+  - No arrow at either end, because the lightbox doesn't loop.
+  - The active thumbnail is centred only as far as the strip can scroll.
+  - Images keep their natural aspect ratio, just bigger than in the grid. Don't force a uniform width.
+- **Mobile lightbox:**
+  - Close is always visible.
+  - No prev/next arrows; the thumbnail strip swipes.
+  - Controls fade out quickly (100ms) on close, so none linger.
+- **Bio:** `max-width: 235px` with `text-wrap: pretty`.
