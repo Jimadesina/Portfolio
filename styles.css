@@ -767,8 +767,13 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 }
 .pswp .pswp__button--arrow--prev { left: var(--lb-inset); right: auto; }
 .pswp .pswp__button--arrow--next { right: var(--lb-inset); left: auto; }
+/* First and last image: nothing before / after, so no arrow (Figma comments on "Update").
+   PhotoSwipe disables the arrow at each end because the gallery doesn't loop. */
+.pswp .pswp__button--arrow:disabled { display: none; }
 
-/* --- Thumbnail strip: the active thumbnail stays centred, the ends fade out --- */
+/* --- Thumbnail strip (Figma "Update" frames): the active thumbnail sits in the middle,
+   except at the ends, where the strip rests at its edge (first image = leftmost
+   thumbnail, last image = rightmost). The ends fade out. --- */
 .pswp__thumbs {
   position: absolute;
   left: 50%;
@@ -779,8 +784,6 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   height: var(--lb-thumb);
   display: flex;
   gap: var(--lb-thumb-gap);
-  /* Room at both ends so the first and last thumbnails can sit in the centre */
-  padding: 0 calc((min(var(--lb-strip-w), 100vw - 32px) - var(--lb-thumb)) / 2);
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
@@ -791,6 +794,10 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   mask-image: linear-gradient(90deg, transparent 0, transparent 15px, #000 67px, #000 calc(100% - 64px), transparent calc(100% - 14px));
 }
 .pswp__thumbs::-webkit-scrollbar { display: none; }
+/* Fewer thumbnails than fit: the row sits centred in the strip (auto margins
+   collapse to 0 once it overflows, so scrolling still starts at the first one). */
+.pswp__thumb:first-child { margin-left: auto; }
+.pswp__thumb:last-child { margin-right: auto; }
 
 .pswp__thumb {
   position: relative;
