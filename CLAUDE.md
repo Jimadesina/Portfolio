@@ -54,7 +54,7 @@ For the user:
 For Claude, after the above:
 6. [x] (done 2026-12-03) After PR #3 merges: confirm the deploy succeeded and that the live page has the CSP, `integrity=` and `?v=` links. Then delete the local tag `backup/staging-before-email-rewrite` and fast-forward `staging` to `main`.
 7. [x] After the restart: confirm port 4747 listens on 127.0.0.1 only (confirmed).
-8. [ ] **Dependabot PR #4** bumps all 4 actions by major versions (checkout 4→7, setup-node 4→7, upload-pages-artifact 3→5, deploy-pages 4→5). The workflow only runs on `main`, so it's untested. Before merging, test with `gh workflow run deploy.yml --ref <PR branch>`: that's safe, because only `main` may deploy to the github-pages environment, so the deploy job is refused. Claude needs the user's permission to trigger the run.
+8. [x] Dependabot PR #4 (actions: checkout v7.0.1, setup-node v7.1.0, upload-pages-artifact v5.0.0, deploy-pages v5.0.1). Tested on its branch first (build passed; deploy refused by the environment rule, as expected). Merged 2026-12-03, and the main deploy succeeded on the new versions. To test future workflow changes the same way, run `gh workflow run deploy.yml --ref <branch>`.
 
 Site content (waiting on the user):
 9. [ ] Replace the 5 `#` links in `index.html` (Book a call, Email, X, Instagram, LinkedIn). They're marked `TODO`.
