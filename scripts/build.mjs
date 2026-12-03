@@ -149,6 +149,37 @@ async function buildProjects() {
   return projects;
 }
 
+// Favicons from the avatar, so they follow it if it changes. Written after buildProjects,
+// whose stale-file sweep would otherwise remove them.
+//   media/favicon-32.png, media/icon-192.png   browser tab / Google result (corners stay transparent)
+//   media/apple-touch-icon.png                 iOS home screen: opaque square, iOS rounds it itself
+//   favicon.ico (in _site/ only)               for anything that asks /favicon.ico without reading the page
+const AVATAR = path.join(SRC, "profile", "avatar.webp");
+async function buildIcons() {
+  const png = (size) => sharp(AVATAR).resize(size, size).png({ compressionLevel: 9 });
+  await png(32).toFile(path.join(MEDIA, "favicon-32.png"));
+  await png(192).toFile(path.join(MEDIA, "icon-192.png"));
+  // Fill the avatar's rounded transparent corners with its own background colour (sampled
+  // at the middle of the left edge), so iOS shows no black or white corners.
+  const { data, info } = await sharp(AVATAR).raw().toBuffer({ resolveWithObject: true });
+  const i = (Math.floor(info.height / 2) * info.width + 4) * info.channels;
+  await sharp(AVATAR).resize(180, 180)
+    .flatten({ background: { r: data[i], g: data[i + 1], b: data[i + 2] } })
+    .png({ compressionLevel: 9 })
+    .toFile(path.join(MEDIA, "apple-touch-icon.png"));
+}
+
+// An .ico holding one 32px PNG (allowed since Windows Vista; every current browser reads it).
+async function writeFaviconIco(file) {
+  const img = await fs.readFile(path.join(MEDIA, "favicon-32.png"));
+  const head = Buffer.alloc(22);
+  head.writeUInt16LE(0, 0); head.writeUInt16LE(1, 2); head.writeUInt16LE(1, 4);    // reserved, type icon, 1 image
+  head.writeUInt8(32, 6); head.writeUInt8(32, 7);                                   // 32 x 32
+  head.writeUInt16LE(1, 10); head.writeUInt16LE(32, 12);                            // planes, bits per pixel
+  head.writeUInt32LE(img.length, 14); head.writeUInt32LE(22, 18);                   // size, offset
+  await fs.writeFile(file, Buffer.concat([head, img]));
+}
+
 async function buildSite() {
   await fs.rm(SITE, { recursive: true, force: true });
   await fs.mkdir(SITE, { recursive: true });
@@ -157,6 +188,7 @@ async function buildSite() {
     await fs.cp(path.join(ROOT, item), path.join(SITE, item), { recursive: true });
   }
   await fs.writeFile(path.join(SITE, ".nojekyll"), "");   // GitHub Pages: serve files as they are
+  await writeFaviconIco(path.join(SITE, "favicon.ico"));
   await versionAssets();
   await securePage();
 }
@@ -214,7 +246,8 @@ async function versionAssets() {
 }
 
 const projects = await buildProjects();
-console.log(`Built ${projects.length} project${projects.length === 1 ? "" : "s"} -> projects.js, media/`);
+await buildIcons();
+console.log(`Built ${projects.length} project${projects.length === 1 ? "" : "s"} -> projects.js, media/ (plus favicons)`);
 if (process.argv.includes("--site")) {
   await buildSite();
   console.log("Site assembled in _site/");
