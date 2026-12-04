@@ -37,8 +37,8 @@ Tasks 1–8 (security hardening, key revocation, repo settings, Dependabot PR #4
 
 Site content (waiting on the user):
 9. [x] (2026-12-03) Contact links. Email `mailto:abubakriadesina@gmail.com` (link and tooltip). X https://x.com/jadea_design, Instagram https://www.instagram.com/jadeadesign/, LinkedIn https://www.linkedin.com/in/jadeadesign/ (new tab, `rel="noopener"`); Book a call opens the Cal.com modal (see Code map).
-10. [ ] Real work. (2026-12-04) Placeholders removed; `images/project-shot/` holds SFx Business screens as WebP at 2000 px (`layout: separate`, one card each, `alt:` lines set order and alt text). The PNG originals stay outside the repo (the user's Downloads). Two screens are held back until the user re-exports them with fake details: `sfx-team-members` (shows personal Gmail addresses) and `sfx-pay-with-bank` (shows an account number and sort code). Their `alt:` lines are already in `info.txt`; adding them is just dropping in the WebP files.
-11. [ ] Animated project covers: postponed, waiting on the project list and delivery choice.
+10. [ ] Real work. (2026-12-04) Placeholders removed; `images/project-shot/` holds SFx Business screens as WebP at 3200 px (quality 92, from the 6400 px exports) (`layout: separate`, one card each, `alt:` lines set order and alt text). The PNG originals stay outside the repo (the user's Downloads). Two screens are held back until the user re-exports them with fake details: `sfx-team-members` (shows personal Gmail addresses) and `sfx-pay-with-bank` (shows an account number and sort code). Their `alt:` lines are already in `info.txt`; adding them is just dropping in the WebP files.
+11. [ ] Video and animated covers: the user will add video "to delight users", so the site can't stay static-images-only (2026-12-04). Not built yet; waiting on the project list and delivery choice. Plan for it in grid and lightbox changes: a shot may become a looping muted video (`<video muted loop playsinline autoplay poster=…>`, MP4/WebM) in its card and in the lightbox stage. Keep `shots` and `cardMorph` media-agnostic (they only need a size and an element). Respect reduced motion (show the poster) and pause videos off-screen. CSP needs `media-src 'self'` if videos are self-hosted.
 
 Standards audit (2026-12-04; DevOps, QA, cross-device, SEO). Done in code (PR from `staging`):
 12. [x] Performance: self-hosted Geist, lightbox library off the critical path (later replaced by our own, no CDN), first cover preloaded, first 3 cards eager, CSS/JS minified. Lighthouse (local, mobile): 63 → 100, LCP 5.3 s → 1.5 s.
@@ -81,9 +81,9 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 - The folder name sets the order and title, e.g. `01-banking-app/`. Images show in file-name order, and the first is the cover.
 - Optional `info.txt` with `title:`, `description:`, `size: tall|short`, `cover:`, `alt: <file> = <text>` and `layout: separate` lines.
 - Before adding any image, look at it: the repo is public, so screens with real names, emails, account numbers or client data must not go in.
-- The build (locally, not in CI) converts dropped images to lowercase-hyphen WebP ≤ 2000 px and moves originals to `images/_originals/` (git-ignored); `alt:` lines match by that slug, so the dropped name works. A test fails the PR if a raw export gets committed.
+- The build (locally, not in CI) converts dropped images to lowercase-hyphen WebP ≤ 3200 px (quality 92) and moves originals to `images/_originals/` (git-ignored); `alt:` lines match by that slug, so the dropped name works. A test fails the PR if a raw export gets committed.
 - `images/profile/` and `images/ui/` are site assets, not projects. Folders starting with `.` or `_` are skipped.
-- The build writes WebP variants to `media/` (thumb 160, card 720, full 2000) and generates `projects.js`. Both are generated and git-ignored, so never edit them. `_site/` is also generated.
+- The build writes WebP variants to `media/` (thumb 240, card 1440, full 3200, quality 90; sized for sharp text on 2× screens, since cards crop close-up. User, 2026-12-04: "we need it at high quality") and generates `projects.js`. Both are generated and git-ignored, so never edit them. `_site/` is also generated.
 - Favicons are generated from `images/profile/avatar.webp` (`buildIcons()`): `media/favicon-32.png`, `media/icon-192.png`, `media/apple-touch-icon.png` (corners filled with the avatar's green), plus `_site/favicon.ico`. Change the avatar and they follow.
 
 ## Commands
@@ -136,10 +136,10 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - Reduced motion keeps the fades.
 - **Lightbox** (user's choice, 2026-12-04; after Mobbin's viewer, Navan screen; replaced PhotoSwipe, which felt jumpy and blurry):
   - A modal card on the booking modal's backdrop (black 72%, 8px blur, fixed; only its opacity animates).
-  - The card has the page's own colour in both themes: `--bg` fill, `--pill-border` stroke. Radius 16px (`--lb-radius`), 32px from the window (24px on tablets).
+  - The card has the page's own colour in both themes: `--bg` fill, no stroke (user, 2026-12-04). Radius 16px (`--lb-radius`), 32px from the window (24px on tablets).
   - Header: the shot's title and close (no avatar). Middle: the image at its natural aspect ratio, with arrows on each side. Footer: thumbnail strip centred, counter "2 / 5" on the right.
   - Each card is one shot, and the lightbox steps through all of them in project order. It doesn't loop, so there's no arrow at either end.
-  - Close and the arrows are the dock's pills: a 50px ring (`--pill-bg` fill, 1px `--pill-border`) around a 40px circle that highlights on hover. The "Book a call" lift (`--btn-lift`) shows on hover only. The "Close" tooltip is the dock's tooltip, 8px to the left. Phones: 40px ring, 32px circle.
+  - Close and the arrows are the dock's pills: a 50px ring (`--pill-bg` fill, 1px `--pill-border`) around the 40px icon area. Hover has no fill: it only lifts (`--btn-lift`, the "Book a call" shadow) and darkens the icon. Each has a dock-style tooltip 8px beside it, facing the image: "Close" and "Next" to the left, "Previous" to the right. Phones: 40px ring, 32px circle.
   - Thumbnails all carry the 1px `--pill-border` stroke; the active one is full opacity, the rest 50%.
   - Phones: a sheet from the bottom (32px below the top), title centred, close on the right, counter above the strip. No arrows on phones or touch screens: swipe or use the strip.
 - **Corner radius:** `--radius-card` is 12px (grid cards and lightbox images; user, 2026-12-04: 16 → 8 → 12).

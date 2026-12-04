@@ -941,8 +941,8 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 
 /* ==========================================================================
    Lightbox: a modal card on a dimmed page (after Mobbin's viewer, Navan screen).
-   - The card has the page's own colour (--bg) and the pill stroke (--pill-border), so it
-     reads as the page itself in both themes: light #f0f2fb / #e6e9f0, dark #202122 / #494b50.
+   - The card has the page's own colour (--bg) and no stroke, so it reads as the page itself
+     in both themes: light #f0f2fb, dark #202122.
    - Buttons are the dock's pills (outer ring, inner hover circle, dock tooltip).
    - Header: the shot's title, close. Middle: the image with an arrow on each
      side. Footer: thumbnail strip, counter. Phones: a sheet from the bottom.
@@ -983,8 +983,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   display: grid;
   grid-template-rows: auto 1fr auto;
   border-radius: var(--lb-radius);
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--pill-border);
+  background: var(--bg);                 /* no stroke (user, 2026-12-04) */
   overflow: hidden;
 }
 
@@ -1007,8 +1006,8 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   text-overflow: ellipsis;
 }
 
-/* Buttons: the dock's pill. A 50px ring (fill + 1px stroke) around a 40px circle that
-   highlights on hover, as in the social and theme pills. They lift only on hover. */
+/* Buttons: the dock's pill, a 50px ring (fill + 1px stroke) around the 40px icon area.
+   Hover only lifts it (no fill) and darkens the icon. */
 .lb__btn {
   position: relative;
   flex: none;
@@ -1036,7 +1035,8 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 .lb__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .lb__btn[hidden] { display: none; }
 
-/* "Close" tooltip: the dock's tooltip, 8px left of the pill. */
+/* Tooltips ("Close", "Previous", "Next"): the dock's tooltip, 8px beside the pill, on the
+   side facing the image (Previous to its right, the others to their left). */
 .lb__tip {
   position: absolute;
   right: calc(100% + 8px);
@@ -1063,11 +1063,17 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
     transform 100ms var(--ease-arrive),
     visibility 0s 100ms;
 }
-.lb__close:focus-visible .lb__tip { opacity: 1; visibility: visible; transform: translate(0, -50%); }
+.lb__prev .lb__tip {
+  right: auto;
+  left: calc(100% + 8px);
+  transform: translate(-4px, -50%) scale(0.97);
+  transform-origin: left center;
+}
+.lb__btn:focus-visible .lb__tip { opacity: 1; visibility: visible; transform: translate(0, -50%); }
 @media (hover: hover) and (pointer: fine) {
   .lb__btn:hover { box-shadow: var(--btn-lift); }
-  .lb__btn:hover .lb__btn-icon { background: var(--icon-hover-bg); color: var(--icon-active); }
-  .lb__close:hover .lb__tip {
+  .lb__btn:hover .lb__btn-icon { color: var(--icon-active); }
+  .lb__btn:hover .lb__tip {
     opacity: 1;
     visibility: visible;
     transform: translate(0, -50%);
@@ -1100,7 +1106,8 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   max-width: none;
   border-radius: var(--radius-card);
   transform-origin: 0 0;
-  will-change: transform;
+  /* No will-change: it makes Chrome keep the small, blurry raster from the start of the
+     flight. The animations are composited without it. */
   user-select: none;
   -webkit-user-drag: none;
   touch-action: pan-y;                  /* horizontal swipes change the shot (script.js) */

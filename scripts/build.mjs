@@ -28,9 +28,9 @@
   images/_originals/<folder>/ (git-ignored). So you can drop raw exports straight in.
 
   What it makes (both are generated, never edit them, both are git-ignored):
-    media/<project>/<image>-thumb.webp   160px wide   lightbox thumbnail strip
-    media/<project>/<image>-card.webp    720px wide   grid card + zoom placeholder
-    media/<project>/<image>-full.webp   2000px wide   lightbox slide (never enlarged)
+    media/<project>/<image>-thumb.webp   240px wide   lightbox thumbnail strip
+    media/<project>/<image>-card.webp    1440px wide   grid card + zoom placeholder
+    media/<project>/<image>-full.webp   3200px wide   lightbox slide (never enlarged)
     projects.js                          the list the page reads, with every image's size
 
   Usage:
@@ -52,8 +52,10 @@ const MEDIA = path.join(ROOT, "media");
 const SITE = path.join(ROOT, "_site");
 const SKIP_FOLDERS = new Set(["profile", "ui"]);       // site assets, not projects
 const IMAGE_EXT = /\.(png|jpe?g|webp|avif)$/i;
-const VARIANTS = { thumb: 160, card: 720, full: 2000 };
-const QUALITY = 82;
+// Sized for sharp text on high-density screens (user, 2026-12-04: "we need it at high quality"):
+// cards crop the shot close-up, so they need more pixels than the card's width.
+const VARIANTS = { thumb: 240, card: 1440, full: 3200 };
+const QUALITY = 90;
 const SITE_URL = "https://jadeadesign.com/";        // canonical address: sitemap, robots.txt
 
 const ORIGINALS = path.join(SRC, "_originals");     // raw exports moved here; git-ignored, never published
@@ -93,7 +95,7 @@ async function readInfo(dir) {
 }
 
 // Makes a project folder repo-ready: every image becomes a lowercase-hyphen WebP at most
-// 2000px wide (the largest size the site uses), and the original export moves to
+// 3200px wide (the largest size the site uses), and the original export moves to
 // images/_originals/<folder>/, which git ignores. Only on your computer, not in CI (CI builds
 // what is already committed). Returns the folder's image files afterwards.
 async function tidyFolder(folder, dir) {
@@ -113,7 +115,7 @@ async function tidyFolder(folder, dir) {
       await fs.rename(src, path.join(dir, target));                      // only the name was off
     } else {
       await sharp(src).rotate().resize({ width: VARIANTS.full, withoutEnlargement: true })
-        .webp({ quality: 90 }).toFile(path.join(dir, target));
+        .webp({ quality: 92 }).toFile(path.join(dir, target));
       const keep = path.join(ORIGINALS, folder);
       await fs.mkdir(keep, { recursive: true });
       await fs.rename(src, path.join(keep, file));
