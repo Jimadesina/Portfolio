@@ -72,7 +72,7 @@ For the user (accounts Claude can't set up):
 17. [ ] Spaceship: auto-renew on for jadeadesign.com.
 18. [ ] Optional analytics (Cloudflare Web Analytics or GoatCounter). Its script origin must be added to the CSP in `securePage()`.
 19. [ ] Test on real devices once: iPhone Safari, an Android phone, Safari on a Mac.
-20. [ ] After the first PR with `test.yml` runs: make the "test" check required on `main`.
+20. [x] (2026-12-04) The "test" check (`test.yml`) is required on `main`; other protection settings unchanged.
 
 ## Security (reviewed 2026-12-03)
 
@@ -83,7 +83,7 @@ The repo is **public**, so never commit secrets, personal emails or machine path
 - **PhotoSwipe CSS** is added by `script.js` (`loadLightboxCss`, with its `integrity` hash), inserted before `styles.css` so the lightbox overrides still win. Its hash lives there, not in `index.html`. Cal.com's `embed.js` is unversioned, so it has no `integrity` hash. That's a deliberate trade-off: it loads only after a click on Book a call.
 - **Workflow:** actions are pinned to commit SHAs, with `permissions: {}` at the top and per-job grants. Dependabot (`.github/dependabot.yml`) proposes updates monthly.
 - **GitHub settings:**
-  - `main` is protected: PR required, no force-push or deletion.
+  - `main` is protected: PR required, the "test" check must pass, no force-push or deletion.
   - Only GitHub-made and verified actions may run.
   - Secret scanning, push protection and Dependabot alerts are on.
 
