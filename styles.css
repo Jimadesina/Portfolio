@@ -670,6 +670,18 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   --lb-inset: 40px;                      /* close button: 40px from the edges, as in the lightbox */
   --close-size: 50px;
   --close-gap: 24px;                     /* clear space between the close button and the calendar */
+  --newtab-h: 40px;                      /* the "Open in a new tab" row under the panel */
+  /* The calendar is light in both themes (script.js asks Cal.com for "light"), so the
+     modal pins the light tokens: panel, mobile sheet and its close button stay light. */
+  --bg: #f0f2fb;
+  --text: #0f1010;
+  --text-2: #54565c;
+  --text-3: #7f828a;
+  --pill-bg: #ffffff;
+  --pill-border: #e6e9f0;
+  /* No color-scheme here on purpose: Cal.com's embed copies the page's colour scheme
+     into its frame, and if the frame element's scheme differs the browser paints the
+     frame opaque (black under the calendar in dark mode). */
   position: fixed;
   inset: 0;
   width: 100%;
@@ -677,7 +689,11 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   max-width: none;
   max-height: none;
   margin: 0;
-  padding: calc(var(--lb-inset) + var(--close-size) + var(--close-gap)) 48px 8px;
+  /* Bottom = top minus the "Open in a new tab" row, so the panel itself sits in the
+     vertical centre of the screen. */
+  padding:
+    calc(var(--lb-inset) + var(--close-size) + var(--close-gap)) 48px
+    calc(var(--lb-inset) + var(--close-size) + var(--close-gap) - var(--newtab-h));
   border: 0;
   background: transparent;
   color: var(--text);
@@ -745,9 +761,11 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 }
 
 /* --- The calendar panel --- */
+/* The panel hugs the calendar's own height (no empty band under it) and shrinks to
+   scroll when the screen is shorter. While loading it holds a fixed height for the status. */
 .booking__panel {
   position: relative;
-  flex: 0 1 720px;
+  flex: 0 1 auto;
   width: min(1000px, 100%);
   min-height: 0;
   border-radius: 20px;
@@ -757,6 +775,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   overscroll-behavior: contain;
   animation: booking-in 280ms var(--ease-arrive);
 }
+.booking:not(.is-ready) .booking__panel { flex-basis: 640px; }
 .booking__status {
   position: absolute;
   inset: 0;
@@ -781,13 +800,12 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   transition: opacity 240ms ease;
 }
 .booking.is-ready .booking__cal { opacity: 1; }
-
 /* "Open in a new tab": quiet, under the panel, on the dark backdrop */
 .booking__newtab {
   flex: none;
   display: flex;
   align-items: center;
-  height: 40px;
+  height: var(--newtab-h);
   font-size: 13px;
   line-height: 15.6px;
   color: rgba(255, 255, 255, 0.64);
@@ -813,10 +831,17 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
     background: var(--bg);
   }
   .booking[open] { justify-content: flex-start; }
-  .booking__close { right: 12px; }
+  /* On the light sheet the close button matches the dock's pills (mail, theme):
+     white fill, light stroke, in both themes. */
+  .booking__close {
+    right: 12px;
+    background: var(--pill-bg);
+    box-shadow: inset 0 0 0 1px var(--pill-border);
+  }
   .booking__close .lb-tooltip { display: none; }
   .booking__cal { padding-top: 0; }
-  .booking__panel {
+  .booking__panel,
+  .booking:not(.is-ready) .booking__panel {
     flex: 1 1 auto;
     width: 100%;
     border-radius: 0;
