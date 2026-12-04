@@ -844,12 +844,12 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
     width: 100%;
     max-height: none;
     border-radius: 16px 16px 0 0;
-    /* Slides up from the bottom edge and settles softly (an iOS-sheet curve), then slides
-       back down a little quicker. The backdrop fades with it. (User, 2026-12-05.) */
-    animation: sheet-in 460ms var(--ease-sheet);
+    /* Rises 48px into place with a fade, then slides back down the whole way, quick and
+       soft (user, 2026-12-05: the full slide in was too much; keep the slide out). */
+    animation: sheet-in 300ms var(--ease-sheet-in);
   }
   .booking.is-closing .booking__card { animation: sheet-out 280ms var(--ease-sheet-out) forwards; }
-  .booking[open]::backdrop { animation-duration: 460ms; }
+  .booking[open]::backdrop { animation-duration: 300ms; }
   .booking.is-closing::backdrop { animation-duration: 280ms; }
   .booking__head { padding: 12px var(--lb-pad) 8px; }
   .booking__title { font-size: 14px; }
@@ -860,10 +860,11 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   }
   .booking__foot { padding: 12px var(--lb-pad) calc(20px + env(safe-area-inset-bottom)); }
 }
-@keyframes sheet-in  { from { transform: translateY(100%); } }
+/* In: a short rise with a fade, not the whole height (user: the full slide was too much). */
+@keyframes sheet-in  { from { transform: translateY(48px); opacity: 0; } }
 @keyframes sheet-out { to   { transform: translateY(100%); } }
 .booking {
-  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);       /* fast start, long gentle settle */
+  --ease-sheet-in: cubic-bezier(0.23, 1, 0.32, 1);    /* the site's arrive curve */
   --ease-sheet-out: cubic-bezier(0.4, 0, 0.9, 0.6);   /* eases away, no snap at the end */
 }
 
@@ -1069,7 +1070,8 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   display: flex;
   gap: 8px;
   max-width: min(640px, 60vw);
-  padding: 3px;                          /* room for the active ring */
+  padding: 3px 3px 10px;                 /* room for the active thumbnail's shadow */
+  margin-bottom: -7px;                   /* without moving the strip */
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -1109,10 +1111,20 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transform: scale(1.3);                 /* closer in, past the shot's margin, so each shows real screen content */
   pointer-events: none;
 }
-/* No stroke (user, 2026-12-05): the active one is simply at full strength. */
-.lb__thumb.is-active { opacity: 1; }
+/* No stroke (user, 2026-12-05). The active one is at full strength and lifts off the card
+   with the buttons' soft shadow, so it reads as clearly as a colourful shot does, even
+   when its screen is pale. The rest stay faded at 35%. */
+.lb__thumb.is-active {
+  opacity: 1;
+  box-shadow: 0 1px 2px rgba(28, 29, 31, 0.1), 0 2px 8px rgba(28, 29, 31, 0.14);
+}
+:root[data-theme="dark"] .lb__thumb.is-active { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.45); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .lb__thumb.is-active { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.45); }
+}
 .lb__thumb:active { transform: scale(0.96); }
 .lb__thumb:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 @media (hover: hover) and (pointer: fine) {
