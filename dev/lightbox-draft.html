@@ -8,13 +8,15 @@
      http://localhost:3000/dev/lightbox-draft -->
 <link rel="stylesheet" href="../styles.css">
 <style>
+  /* Radii 8px smaller than before: grid card and image 16 → 8, the modal 24 → 16. */
+  :root { --lb-radius-card: 8px; --lb-radius-modal: 16px; }
   body { padding: 40px 40px 200px; }
   .d-note { max-width: 520px; font-size: 14px; line-height: 1.5; color: var(--text-2); margin: 0 0 24px; }
   .d-note b { color: var(--text); font-weight: 500; }
   .d-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
   .d-card {
     position: relative; display: block; padding: 0; border: 0; cursor: zoom-in;
-    aspect-ratio: 16 / 10; border-radius: var(--radius-card); overflow: hidden; background: var(--card);
+    aspect-ratio: 16 / 10; border-radius: var(--lb-radius-card); overflow: hidden; background: var(--card);
     transition: transform var(--dur-press) var(--ease-arrive);
   }
   .d-card:active { transform: scale(0.96); }
@@ -45,7 +47,7 @@
     position: absolute; inset: var(--lb-gap); margin: auto; max-width: 1600px; max-height: 1000px;
     display: grid; grid-template-rows: auto 1fr auto;
     background: var(--pill-bg); box-shadow: inset 0 0 0 1px var(--pill-border);
-    border-radius: 24px; overflow: hidden;
+    border-radius: var(--lb-radius-modal); overflow: hidden;
   }
 
   .lb__head {
@@ -62,7 +64,9 @@
   .lb__btn {
     position: relative; flex: none; width: var(--lb-btn); height: var(--lb-btn); border: 0; padding: 0;
     border-radius: 99px; display: grid; place-items: center; cursor: pointer;
-    color: var(--icon); background: var(--pill-bg); box-shadow: inset 0 0 0 1px var(--pill-border);
+    color: var(--icon); background: var(--pill-bg);
+    /* Stroke plus a little lift: the "Book a call" shadow (--btn-lift, deeper in dark mode). */
+    box-shadow: inset 0 0 0 1px var(--pill-border), var(--btn-lift);
     transition: transform var(--dur-press) var(--ease-arrive), color 150ms ease, background-color 150ms ease;
   }
   .lb__btn:active { transform: scale(0.96); }
@@ -91,7 +95,7 @@
   /* The image lives above the card, so it can fly from the grid card into place. */
   .lb__img {
     position: absolute; left: 0; top: 0; display: block; max-width: none;
-    border-radius: 16px; transform-origin: 0 0; will-change: transform;
+    border-radius: var(--lb-radius-card); transform-origin: 0 0; will-change: transform;
     user-select: none; -webkit-user-drag: none; touch-action: pan-y;
   }
 
@@ -128,7 +132,7 @@
     .lb { --lb-pad: 16px; --lb-thumb: 48px; }
     .lb__panel {
       inset: calc(32px + env(safe-area-inset-top)) 10px 0; max-height: none;
-      border-radius: 24px 24px 0 0;
+      border-radius: var(--lb-radius-modal) var(--lb-radius-modal) 0 0;
     }
     .lb__head { padding: 14px var(--lb-pad) 8px; justify-content: center; position: relative; }
     .lb__title { flex: 0 1 auto; max-width: calc(100% - 2 * (var(--lb-btn) + 12px)); text-align: center; }
@@ -158,9 +162,7 @@
 </head>
 <body>
   <p class="d-note">
-    <b>Lightbox draft v2: a card, like Mobbin's viewer.</b> Click any shot. The last card puts every SFx screen into
-    one project so you can try the arrows (← →), counter and strip. Esc, the X or a click outside the card closes it.
-    Switch the page theme in the panel at the bottom left.
+    <b>Lightbox draft v3.</b> Each card is one shot. Open any of them, then step through every shot with the arrows (← →), the strip or a swipe; the counter shows where you are. Esc, the X or a click outside the modal closes it, back into the shot you are on.
   </p>
   <div class="d-grid" id="grid"></div>
 
@@ -208,27 +210,27 @@
     var reduce = matchMedia("(prefers-reduced-motion: reduce)");
     var phone = matchMedia("(max-width: 599px)");
     var dur = 320;
+    var RADIUS = 8;   // grid card and image corners (--lb-radius-card)
 
     function fix(src) { return "../" + src; }
 
-    // Projects from the build, plus one demo that groups every shot into a single project.
+    // Each card is one shot. The lightbox steps through every shot in grid order, so the
+    // arrows, counter and strip run across the whole grid, not inside one card.
     var projects = (window.projects || []).filter(function (p) { return p.images && p.images.length; });
-    var all = [];
-    projects.forEach(function (p) { all = all.concat(p.images); });
-    if (all.length > 1) {
-      projects.push({ title: "SFx Business", cover: projects[0].cover, images: all });
-    }
-
+    var shots = [];
     var grid = document.getElementById("grid");
     projects.forEach(function (p) {
       var b = document.createElement("button");
       b.type = "button";
       b.className = "d-card";
       b.setAttribute("aria-label", "Open " + p.title);
-      b.innerHTML = '<img alt="" src="' + fix(p.cover.src) + '">' +
-        (p.images.length > 1 ? '<span class="d-card__badge">' + p.images.length + ' images</span>' : "");
-      b.addEventListener("click", function () { open(p, b); });
+      b.innerHTML = '<img alt="" src="' + fix(p.cover.src) + '">';
       grid.appendChild(b);
+      p.images.forEach(function (item) {
+        var i = shots.length;
+        shots.push({ item: item, card: b, title: item.alt || p.title });
+        if (item === p.images[0]) b.addEventListener("click", function () { open(i); });
+      });
     });
 
     // ---- Lightbox ------------------------------------------------------------
@@ -244,15 +246,29 @@
     var btnPrev = lb.querySelector(".lb__prev");
     var btnNext = lb.querySelector(".lb__next");
 
-    var state = null;   // { project, card, index }
+    var index = -1;     // the open shot, -1 when closed
     var busy = false;
+    var queued = null;  // a key press made mid-change: "close", or a step of -1 / +1
 
-    // Where the image sits inside the card's stage: natural aspect ratio, as big as fits,
-    // clear of the arrows on desktop. Measured from layout (no transforms at rest).
+    // Fast presses aren't lost: one made while an image is changing runs when it lands.
+    function settle() {
+      busy = false;
+      var q = queued;
+      queued = null;
+      if (q === "close") close();
+      else if (q) step(q);
+    }
+    function step(d) {
+      if (busy) { if (index >= 0) queued = d; return; }
+      go(index + d);
+    }
+    lb.classList.toggle("is-single", shots.length < 2);
+
+    // Where the image sits inside the modal: natural aspect ratio, as big as fits, clear of
+    // the arrows on desktop. Measured from layout (no transforms at rest).
     function frameFor(item) {
       var r = stage.getBoundingClientRect();
-      var multi = state.project.images.length > 1;
-      var side = phone.matches ? 16 : (multi ? 24 + 40 + 24 : 24);   // inset + arrow + gap
+      var side = phone.matches ? 16 : (shots.length > 1 ? 24 + 40 + 24 : 24);   // inset + arrow + gap
       var aw = r.width - side * 2, ah = r.height - 8;
       var s = Math.min(aw / item.w, ah / item.h, 1);
       var w = Math.round(item.w * s), h = Math.round(item.h * s);
@@ -274,7 +290,7 @@
     function within(p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(r, ms); })]); }
 
     // FLIP from the grid card: scale the final-size image down to cover the card and clip it
-    // to the card's crop. The clip radius is divided by the scale, so the corners stay 16px
+    // to the card's crop. The clip radius is divided by the scale, so the corners stay 8px
     // on screen for the whole flight.
     function cardMorph(cardRect, f) {
       var s = Math.max(cardRect.width / f.w, cardRect.height / f.h);
@@ -282,43 +298,45 @@
       return {
         from: {
           transform: "translate(" + (cardRect.left - ix * s) + "px," + (cardRect.top - iy * s) + "px) scale(" + s + ")",
-          clipPath: "inset(" + iy + "px " + ix + "px round " + (16 / s) + "px)"
+          clipPath: "inset(" + iy + "px " + ix + "px round " + (RADIUS / s) + "px)"
         },
         to: {
           transform: "translate(" + f.x + "px," + f.y + "px) scale(1)",
-          clipPath: "inset(0px 0px round 16px)"
+          clipPath: "inset(0px 0px round " + RADIUS + "px)"
         }
       };
     }
 
-    // The card rises in: desktop a small lift and fade, phones a sheet from the bottom.
+    // The modal rises in: desktop a small lift and fade, phones a sheet from the bottom.
     function panelFrames() {
       return phone.matches
         ? [{ transform: "translateY(100%)" }, { transform: "none" }]
         : [{ transform: "translateY(12px) scale(0.98)", opacity: 0 }, { transform: "none", opacity: 1 }];
     }
 
-    function open(project, card) {
-      if (busy || state) return;
+    function open(i) {
+      if (busy || index >= 0) return;
       busy = true;
-      var item = project.images[0];
-      var src = fix(item.src);
+      var shot = shots[i];
+      var src = fix(shot.item.src);
       within(ready(src), 250).then(function () {
-        state = { project: project, card: card, index: 0 };
-        lb.classList.toggle("is-single", project.images.length < 2);
-        title.textContent = project.title;
+        index = i;
         buildThumbs();
         img.src = src;
-        img.alt = item.alt || project.title;
+        img.alt = shot.title;
         lb.classList.add("is-open");
         document.documentElement.style.overflow = "hidden";
         update(false);
-        var f = frameFor(item);   // measured before any animation starts
+        var f = frameFor(shot.item);   // measured before any animation starts
         place(f);
-        var r = card.getBoundingClientRect();
-        card.classList.add("is-flying");
+        var r = shot.card.getBoundingClientRect();
+        shot.card.classList.add("is-flying");
 
-        var done = function () { busy = false; btnClose.focus({ preventScroll: true }); };
+        var done = function () {
+          shot.card.classList.remove("is-flying");
+          btnClose.focus({ preventScroll: true });
+          settle();
+        };
         if (reduce.matches) {
           [backdrop, panel, img].forEach(function (el) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 }); });
           setTimeout(done, 160);
@@ -331,12 +349,17 @@
       });
     }
 
+    // Closing flies back into the card of the shot on screen, scrolling it into view first.
     function close() {
-      if (busy || !state) return;
+      if (index < 0) return;
+      if (busy) { queued = "close"; return; }
       busy = true;
-      var card = state.card;
-      var f = frameFor(state.project.images[state.index]);
+      var shot = shots[index];
+      var card = shot.card;
+      var f = frameFor(shot.item);
       var t = Math.round(dur * 0.75);   // leaving is quicker than arriving
+      card.scrollIntoView({ block: "nearest" });
+      card.classList.add("is-flying");
       var finish = function () {
         lb.classList.remove("is-open");
         [backdrop, panel, img].forEach(function (el) {
@@ -345,73 +368,68 @@
         card.classList.remove("is-flying");
         document.documentElement.style.overflow = "";
         img.removeAttribute("src");
-        state = null;
+        index = -1;
         busy = false;
         card.focus({ preventScroll: true });
       };
       var opts = { duration: reduce.matches ? 120 : t, easing: EASE_ARRIVE, fill: "forwards" };
       backdrop.animate([{ opacity: 1 }, { opacity: 0 }], opts);
-      var r = card.getBoundingClientRect();
-      var onScreen = r.bottom > 0 && r.top < innerHeight;
-      if (reduce.matches || !onScreen) {
+      if (reduce.matches) {
         panel.animate([{ opacity: 1 }, { opacity: 0 }], opts);
         img.animate([{ opacity: 1 }, { opacity: 0 }], opts).onfinish = finish;
         return;
       }
       panel.animate(panelFrames().reverse(), opts);
-      var m = cardMorph(r, f);
+      var m = cardMorph(card.getBoundingClientRect(), f);
       img.animate([m.to, m.from], opts).onfinish = finish;
     }
 
-    // Changing image: the old one slides out a little and fades, the new one slides in.
+    // Changing shot: the old one slides out a little and fades, the new one slides in.
     function go(to) {
-      if (busy || !state) return;
-      var n = state.project.images.length;
-      if (to < 0 || to >= n || to === state.index) return;
+      if (busy || index < 0 || to < 0 || to >= shots.length || to === index) return;
       busy = true;
-      var dir = to > state.index ? 1 : -1;
-      var item = state.project.images[to];
-      var src = fix(item.src);
-      var fOld = frameFor(state.project.images[state.index]);
+      var dir = to > index ? 1 : -1;
+      var shot = shots[to];
+      var src = fix(shot.item.src);
+      var fOld = frameFor(shots[index].item);
       var shift = 24;
       var out = img.animate([
         { transform: "translate(" + fOld.x + "px," + fOld.y + "px)", opacity: 1 },
         { transform: "translate(" + (fOld.x - dir * shift) + "px," + fOld.y + "px)", opacity: 0 }
       ], { duration: reduce.matches ? 80 : 140, easing: "ease-in", fill: "forwards" });
       Promise.all([out.finished, within(ready(src), 400)]).then(function () {
-        state.index = to;
+        index = to;
         img.src = src;
-        img.alt = item.alt || state.project.title;
-        var f = frameFor(item);
+        img.alt = shot.title;
+        var f = frameFor(shot.item);
         place(f);
         out.cancel();
         update(true);
         img.animate([
           { transform: "translate(" + (f.x + dir * shift) + "px," + f.y + "px)", opacity: 0 },
           { transform: "translate(" + f.x + "px," + f.y + "px)", opacity: 1 }
-        ], { duration: reduce.matches ? 80 : 220, easing: EASE_ARRIVE }).onfinish = function () { busy = false; };
-        var next = state.project.images[to + dir];
-        if (next) ready(fix(next.src));
+        ], { duration: reduce.matches ? 80 : 220, easing: EASE_ARRIVE }).onfinish = settle;
+        var next = shots[to + dir];
+        if (next) ready(fix(next.item.src));
       });
     }
 
     function buildThumbs() {
-      thumbs.innerHTML = "";
-      var imgs = state.project.images;
-      imgs.forEach(function (it, i) {
+      if (thumbs.children.length) return;
+      shots.forEach(function (s, i) {
         var b = document.createElement("button");
         b.type = "button";
         b.className = "lb__thumb";
-        b.setAttribute("aria-label", "Show image " + (i + 1) + " of " + imgs.length);
-        b.innerHTML = '<img alt="" src="' + fix(it.thumb || it.card || it.src) + '">';
+        b.setAttribute("aria-label", "Show shot " + (i + 1) + " of " + shots.length);
+        b.innerHTML = '<img alt="" src="' + fix(s.item.thumb || s.item.card || s.item.src) + '">';
         b.addEventListener("click", function () { go(i); });
         thumbs.appendChild(b);
       });
-      if (imgs[1]) ready(fix(imgs[1].src));
     }
 
     function update(smooth) {
-      var n = state.project.images.length, i = state.index;
+      var n = shots.length, i = index;
+      title.textContent = shots[i].title;
       counter.textContent = (i + 1) + " / " + n;
       btnPrev.hidden = n < 2 || i === 0;      // no arrow at either end: it doesn't loop
       btnNext.hidden = n < 2 || i === n - 1;
@@ -420,6 +438,8 @@
         buttons[k].classList.toggle("is-active", k === i);
         if (k === i) buttons[k].setAttribute("aria-current", "true"); else buttons[k].removeAttribute("aria-current");
       }
+      // Warm both neighbours, so an arrow press is instant.
+      [i - 1, i + 1].forEach(function (k) { if (shots[k]) ready(fix(shots[k].item.src)); });
       var active = buttons[i];
       if (active && thumbs.clientWidth) {
         var maxLeft = Math.max(0, thumbs.scrollWidth - thumbs.clientWidth);
@@ -429,14 +449,14 @@
     }
 
     btnClose.addEventListener("click", close);
-    btnPrev.addEventListener("click", function () { go(state.index - 1); });
-    btnNext.addEventListener("click", function () { go(state.index + 1); });
+    btnPrev.addEventListener("click", function () { step(-1); });
+    btnNext.addEventListener("click", function () { step(1); });
     backdrop.addEventListener("click", close);
     document.addEventListener("keydown", function (e) {
-      if (!state) return;
+      if (index < 0) return;
       if (e.key === "Escape") close();
-      else if (e.key === "ArrowRight") go(state.index + 1);
-      else if (e.key === "ArrowLeft") go(state.index - 1);
+      else if (e.key === "ArrowRight") step(1);
+      else if (e.key === "ArrowLeft") step(-1);
       else if (e.key === "Tab") {
         var f = Array.prototype.filter.call(lb.querySelectorAll("button"), function (b) { return b.offsetParent; });
         if (!f.length) return;
@@ -446,13 +466,13 @@
       }
     });
 
-    // Swipe: the image follows the finger 1:1, then changes image or springs back.
+    // Swipe: the image follows the finger 1:1, then changes shot or springs back.
     (function swipe() {
       var startX = 0, startY = 0, dx = 0, id = null, base = null, horizontal = null;
       img.addEventListener("pointerdown", function (e) {
-        if (busy || !state || e.pointerType === "mouse" || state.project.images.length < 2) return;
+        if (busy || index < 0 || e.pointerType === "mouse" || shots.length < 2) return;
         id = e.pointerId; startX = e.clientX; startY = e.clientY; dx = 0; horizontal = null;
-        base = frameFor(state.project.images[state.index]);
+        base = frameFor(shots[index].item);
       });
       img.addEventListener("pointermove", function (e) {
         if (e.pointerId !== id) return;
@@ -462,17 +482,15 @@
           if (horizontal) img.setPointerCapture(id); else { id = null; return; }
         }
         if (!horizontal) return;
-        var n = state.project.images.length;
-        var atEdge = (dx > 0 && state.index === 0) || (dx < 0 && state.index === n - 1);
+        var atEdge = (dx > 0 && index === 0) || (dx < 0 && index === shots.length - 1);
         img.style.transform = "translate(" + (base.x + (atEdge ? dx * 0.25 : dx)) + "px," + base.y + "px)";
       });
       function end(e) {
         if (e.pointerId !== id) return;
         id = null;
         if (!horizontal) return;
-        var n = state.project.images.length;
-        var to = dx < -60 ? state.index + 1 : dx > 60 ? state.index - 1 : state.index;
-        if (to !== state.index && to >= 0 && to < n) { place(base); go(to); return; }
+        var to = dx < -60 ? index + 1 : dx > 60 ? index - 1 : index;
+        if (to !== index && to >= 0 && to < shots.length) { place(base); go(to); return; }
         var from = img.style.transform;
         place(base);
         img.animate([{ transform: from }, { transform: img.style.transform }], { duration: 240, easing: EASE_ARRIVE });
@@ -482,7 +500,7 @@
     })();
 
     addEventListener("resize", function () {
-      if (state && !busy) { place(frameFor(state.project.images[state.index])); update(false); }
+      if (index >= 0 && !busy) { place(frameFor(shots[index].item)); update(false); }
     });
 
     // ---- Draft options -------------------------------------------------------
