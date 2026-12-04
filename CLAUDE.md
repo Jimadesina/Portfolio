@@ -136,12 +136,16 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - Reduced motion keeps the fades.
 - **Lightbox** (user's choice, 2026-12-04; after Mobbin's viewer, Navan screen; replaced PhotoSwipe, which felt jumpy and blurry):
   - A modal card on the booking modal's backdrop (black 72%, 8px blur, fixed; only its opacity animates).
-  - The card uses the site's panel tokens in both themes: `--pill-bg` fill, `--pill-border` stroke. Radius 16px (`--lb-radius`), 32px from the window (24px on tablets).
-  - Header: avatar, the shot's title, close. Middle: the image at its natural aspect ratio, with arrows on each side. Footer: thumbnail strip centred, counter "2 / 5" on the right.
+  - The card has the page's own colour in both themes: `--bg` fill, `--pill-border` stroke. Radius 16px (`--lb-radius`), 32px from the window (24px on tablets).
+  - Header: the shot's title and close (no avatar). Middle: the image at its natural aspect ratio, with arrows on each side. Footer: thumbnail strip centred, counter "2 / 5" on the right.
   - Each card is one shot, and the lightbox steps through all of them in project order. It doesn't loop, so there's no arrow at either end.
-  - Close and the arrows are 40px dock-style pills with the "Book a call" lift (`--btn-lift`). The close tooltip "Close" is below it.
+  - Close and the arrows are the dock's pills: a 50px ring (`--pill-bg` fill, 1px `--pill-border`) around a 40px circle that highlights on hover. The "Book a call" lift (`--btn-lift`) shows on hover only. The "Close" tooltip is the dock's tooltip, 8px to the left. Phones: 40px ring, 32px circle.
+  - Thumbnails all carry the 1px `--pill-border` stroke; the active one is full opacity, the rest 50%.
   - Phones: a sheet from the bottom (32px below the top), title centred, close on the right, counter above the strip. No arrows on phones or touch screens: swipe or use the strip.
-- **Corner radius:** `--radius-card` is 8px (grid cards and lightbox images; it was 16px until 2026-12-04, user's choice).
+- **Corner radius:** `--radius-card` is 12px (grid cards and lightbox images; user, 2026-12-04: 16 → 8 → 12).
+- **Grid cards** (user's reference image, 2026-12-04):
+  - Shape comes from the column, not from `info.txt` (`size:` is ignored). With 3 columns the outer two are tall (aspect 671/663) and the middle short (668/552); with 2 the left is tall; 1 column is all short. Set in `layoutGrid()`.
+  - The shot fills the card from its top-left corner (`object-position: left top`) and runs off the right, so screens read close-up. The lightbox flight (`cardMorph`) assumes this crop.
 - **Bio:**
   - Desktop: `max-width: 235px` with `text-wrap: pretty`.
   - Tablet (600–899px): 480px, so paragraph 2 breaks after "…and a".

@@ -14,12 +14,12 @@
   info.txt (every line optional):
     title: Banking App            (default: from the folder name, "01-banking-app" -> "Banking App")
     description: Mobile banking redesign
-    size: tall | short            (default: from the cover's shape; portrait -> tall, landscape -> short)
+    size: tall | short            (no longer used: the grid shapes each card by its column)
     cover: 03.png                 (default: the first image)
     alt: 02.png = Checkout screen with saved cards
                                   (one line per image: its alt text for screen readers;
                                    default: "<title>, image 2 of 5")
-    layout: separate              every image becomes its own card that opens just that image,
+    layout: separate              every image becomes its own card (the lightbox steps through all shots),
                                   titled by its alt text; images with an alt: line come first,
                                   in the order of those lines, then the rest by file name
 

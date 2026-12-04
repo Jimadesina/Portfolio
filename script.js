@@ -53,7 +53,7 @@
 
   var cards = projects.map(function (p, i) {
     var card = document.createElement("a");
-    card.className = "card" + (p.size === "short" ? " card--short" : "");
+    card.className = "card";   // tall or short is set by layoutGrid, from the card's column
     card.href = p.images[0].src;
     var count = p.images.length;
     card.setAttribute("aria-label", count === 1
@@ -94,9 +94,10 @@
     if (cols === currentCols && !force) return;
     currentCols = cols;
 
-    var tall = cssNumber(root, "--card-tall", 308);
-    var short = cssNumber(root, "--card-short", 200);
+    // Card shapes (styles.css): tall 671/663, short 668/552, as height per unit of width.
+    var TALL = 663 / 671, SHORT = 552 / 668;
     var gap = cssNumber(root, "--grid-gap", 16);
+    var colWidth = Math.max(1, (grid.clientWidth - gap * (cols - 1)) / cols);
 
     var columns = [];
     var heights = [];
@@ -107,11 +108,18 @@
       heights.push(0);
     }
 
-    cards.forEach(function (card, i) {
+    // Each card goes into the shortest column, and its shape comes from that column (the
+    // user's reference): with 3 columns the outer two are tall and the middle one short,
+    // with 2 the left is tall, and a single column is all short. So new shots fall into
+    // the same rhythm without any setting.
+    function shortColumn(c) { return cols === 1 || (cols === 3 ? c === 1 : c === cols - 1); }
+    cards.forEach(function (card) {
       var target = 0;
-      for (var c = 1; c < cols; c++) if (heights[c] < heights[target]) target = c;
+      for (var c = 1; c < cols; c++) if (heights[c] < heights[target] - 0.5) target = c;
+      var isShort = shortColumn(target);
+      card.classList.toggle("card--short", isShort);
       columns[target].appendChild(card); // moving an <img> does not reload it
-      heights[target] += (projects[i].size === "short" ? short : tall) + gap;
+      heights[target] += colWidth * (isShort ? SHORT : TALL) + gap;
     });
 
     grid.replaceChildren.apply(grid, columns);
@@ -528,13 +536,15 @@
     var busy = false;     // a flight or a change is running
     var queued = null;    // a press made meanwhile: "close", or the shot to show next
 
-    function radius() { return cssNumber(root, "--radius-card", 8); }
+    function radius() { return cssNumber(root, "--radius-card", 12); }
 
     // Where the image sits in the card's middle row: natural aspect ratio, as big as fits
     // (never enlarged), clear of the arrows where they show. Measured from layout.
     function frameFor(item) {
       var r = stage.getBoundingClientRect();
-      var side = phone.matches ? 16 : (noArrows.matches || shots.length < 2 ? 24 : 24 + 40 + 24);
+      var side = phone.matches || noArrows.matches || shots.length < 2
+        ? (phone.matches ? 16 : 24)
+        : 24 + (btnNext.offsetWidth || 50) + 24;   // inset + arrow + the same gap again
       var w0 = item.w || 1600, h0 = item.h || 1000;
       var s = Math.min((r.width - side * 2) / w0, (r.height - 8) / h0, 1);
       var w = Math.round(w0 * s), h = Math.round(h0 * s);
@@ -559,20 +569,21 @@
     }
 
     // FLIP between a grid card and the image's place: scale the full-size image down to cover
-    // the card and clip it to the card's crop. The clip radius is divided by the scale, so the
-    // corners stay --radius-card on screen for the whole flight.
+    // the card and clip it to the card's crop, which starts at the image's top-left corner
+    // (object-position: left top). The clip radius is divided by the scale, so the corners
+    // stay --radius-card on screen for the whole flight.
     function cardMorph(cardRect, f) {
       var rad = radius();
       var s = Math.max(cardRect.width / f.w, cardRect.height / f.h);
-      var ix = (f.w - cardRect.width / s) / 2, iy = (f.h - cardRect.height / s) / 2;
+      var right = Math.max(0, f.w - cardRect.width / s), bottom = Math.max(0, f.h - cardRect.height / s);
       return {
         card: {
-          transform: "translate(" + (cardRect.left - ix * s) + "px," + (cardRect.top - iy * s) + "px) scale(" + s + ")",
-          clipPath: "inset(" + iy + "px " + ix + "px round " + (rad / s) + "px)"
+          transform: "translate(" + cardRect.left + "px," + cardRect.top + "px) scale(" + s + ")",
+          clipPath: "inset(0px " + right + "px " + bottom + "px 0px round " + (rad / s) + "px)"
         },
         open: {
           transform: "translate(" + f.x + "px," + f.y + "px) scale(1)",
-          clipPath: "inset(0px 0px round " + rad + "px)"
+          clipPath: "inset(0px 0px 0px 0px round " + rad + "px)"
         }
       };
     }
