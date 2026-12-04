@@ -16,14 +16,12 @@ function watchForProblems(page) {
   return problems;
 }
 
-// PhotoSwipe ignores a close while its opening zoom is still running, so a close is retried
-// (a person would simply press again) until the lightbox has gone.
+// A close pressed during the opening flight is queued and runs when it lands, so one press
+// is enough; the lightbox is gone once its flight back into the card ends.
 async function closeLightbox(page, close) {
-  await expect(page.locator(".pswp")).toBeVisible();
-  await expect(async () => {
-    await close();
-    await expect(page.locator(".pswp")).toHaveCount(0, { timeout: 1500 });
-  }).toPass({ timeout: 10000 });
+  await expect(page.locator("#lightbox")).toBeVisible();
+  await close();
+  await expect(page.locator("#lightbox")).toBeHidden({ timeout: 5000 });
 }
 
 test.describe("home page", () => {
@@ -74,11 +72,29 @@ test.describe("home page", () => {
     const problems = watchForProblems(page);
     await page.goto("/");
     await page.locator("#grid .card").first().click();
-    const lightbox = page.locator(".pswp");
+    const lightbox = page.locator("#lightbox");
     await expect(lightbox).toBeVisible();
-    await expect(page.locator(".pswp__item img.pswp__img").first()).toBeVisible();
-    await closeLightbox(page, () => page.locator(".pswp__button--close").click());
+    await expect.poll(() => page.locator(".lb__img").evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+    // Close sits in the card's header on every screen size.
+    await closeLightbox(page, () => lightbox.getByRole("button", { name: "Close" }).click());
+    await expect(page.locator("#grid .card").first()).toBeFocused();
     expect(problems).toEqual([]);
+  });
+
+  test("the lightbox steps through every shot, with a counter and no arrow at either end", async ({ page }) => {
+    const total = await page.goto("/").then(() => page.evaluate(() =>
+      window.projects.reduce((n, p) => n + p.images.length, 0)));
+    test.skip(total < 2, "only one shot");
+    await page.locator("#grid .card").first().click();
+    const counter = page.locator(".lb__counter");
+    await expect(counter).toHaveText(`1 / ${total}`);
+    await expect(page.locator(".lb__prev")).toBeHidden();
+    // The thumbnail strip works everywhere (phones have no arrows).
+    await page.locator(".lb__thumb").nth(1).click();
+    await expect(counter).toHaveText(`2 / ${total}`);
+    await page.locator(".lb__thumb").nth(total - 1).click();
+    await expect(counter).toHaveText(`${total} / ${total}`);
+    await expect(page.locator(".lb__next")).toBeHidden();
   });
 
   test("Book a call opens the booking dialog and closes it", async ({ page, isMobile }) => {
@@ -131,6 +147,12 @@ test.describe("keyboard", () => {
     await page.goto("/");
     await page.locator("#grid .card").first().focus();
     await page.keyboard.press("Enter");
+    // Arrow keys change the shot.
+    if (await page.evaluate(() => window.projects.reduce((n, p) => n + p.images.length, 0)) > 1) {
+      await expect(page.locator(".lb__counter")).toHaveText(/^1 \//);
+      await page.keyboard.press("ArrowRight");
+      await expect(page.locator(".lb__counter")).toHaveText(/^2 \//);
+    }
     await closeLightbox(page, () => page.keyboard.press("Escape"));
   });
 

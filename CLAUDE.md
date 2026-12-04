@@ -1,6 +1,6 @@
 # Portfolio — notes for Claude
 
-Personal design portfolio: a static site (plain HTML/CSS/JS, no framework) with a masonry project grid and a PhotoSwipe lightbox.
+Personal design portfolio: a static site (plain HTML/CSS/JS, no framework) with a masonry project grid and a custom lightbox (a modal card, no library).
 
 ## Hosting and domain
 
@@ -41,7 +41,7 @@ Site content (waiting on the user):
 11. [ ] Animated project covers: postponed, waiting on the project list and delivery choice.
 
 Standards audit (2026-12-04; DevOps, QA, cross-device, SEO). Done in code (PR from `staging`):
-12. [x] Performance: self-hosted Geist, PhotoSwipe CSS/JS off the critical path, first cover preloaded, first 3 cards eager, CSS/JS minified. Lighthouse (local, mobile): 63 → 100, LCP 5.3 s → 1.5 s.
+12. [x] Performance: self-hosted Geist, lightbox library off the critical path (later replaced by our own, no CDN), first cover preloaded, first 3 cards eager, CSS/JS minified. Lighthouse (local, mobile): 63 → 100, LCP 5.3 s → 1.5 s.
 13. [x] SEO: canonical, Open Graph and Twitter tags, `og-image.png`, JSON-LD ProfilePage/Person, `robots.txt`, `sitemap.xml`, theme-color.
 14. [x] QA: grey text contrast meets WCAG AA in both themes; custom `404.html`; valid HTML; Playwright tests on 7 browser/device setups; Lighthouse CI; `test.yml` on every PR.
 
@@ -58,9 +58,9 @@ For the user (accounts Claude can't set up):
 The repo is **public**, so never commit secrets, personal emails or machine paths.
 - **Two-factor login** on GitHub and Spaceship: the user will turn it on themselves, so don't raise it unless asked.
 - **Dev servers listen on 127.0.0.1 only:** `serve -l tcp://127.0.0.1:3000`, and Agentation runs with `--host 127.0.0.1`. Don't widen them; the Windows "allow Node.js" firewall rule is on the Public profile.
-- **CDN files:** PhotoSwipe tags in `index.html` carry `integrity` hashes. If you change the version, recompute them (`curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A`).
-- **Deployed page:** `scripts/build.mjs` `securePage()` removes the `<!-- Dev only -->` … `<!-- end dev only -->` block. It also adds a CSP meta tag to `index.html` and `404.html`: scripts from self, jsDelivr and `https://app.cal.com` (Cal.com's `embed.js`); frames from `https://cal.com` and `https://app.cal.com`; inline scripts by hash computed at build time; fonts from self (`fonts/`, no Google Fonts) and `https://cal.com` (embed.js adds `cal.ttf`). A new external origin must be added there or the browser blocks it.
-- **PhotoSwipe CSS** is added by `script.js` (`loadLightboxCss`, with its `integrity` hash), inserted before `styles.css` so the lightbox overrides still win. Its hash lives there, not in `index.html`. Cal.com's `embed.js` is unversioned, so it has no `integrity` hash. That's a deliberate trade-off: it loads only after a click on Book a call.
+- **No CDN code:** PhotoSwipe was replaced by our own lightbox on 2026-12-04, so jsDelivr is gone from the page and the CSP. If a CDN file is ever added again, give it an `integrity` hash (`curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A`).
+- **Deployed page:** `scripts/build.mjs` `securePage()` removes the `<!-- Dev only -->` … `<!-- end dev only -->` block. It also adds a CSP meta tag to `index.html` and `404.html`: scripts from self and `https://app.cal.com` (Cal.com's `embed.js`); frames from `https://cal.com` and `https://app.cal.com`; inline scripts by hash computed at build time; fonts from self (`fonts/`, no Google Fonts) and `https://cal.com` (embed.js adds `cal.ttf`). A new external origin must be added there or the browser blocks it.
+- Cal.com's `embed.js` is unversioned, so it has no `integrity` hash. That's a deliberate trade-off: it loads only after a click on Book a call.
 - **Workflow:** actions are pinned to commit SHAs, with `permissions: {}` at the top and per-job grants. Dependabot (`.github/dependabot.yml`) proposes updates monthly.
 - **GitHub settings:**
   - `main` is protected: PR required, the "test" check must pass, no force-push or deletion.
@@ -101,14 +101,20 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 
 ## Code map
 
-- `index.html`: the page. It loads PhotoSwipe 5.4.4 from a CDN (scripts after `script.js`; `script.js` sets the lightbox up on `DOMContentLoaded`, so the grid never waits on the CDN), and on localhost only it injects `dev/agentation.js`. The `<head>` holds canonical, `og:`/`twitter:` tags and a JSON-LD ProfilePage; keep name, title and description in step with the bio.
+- `index.html`: the page, including the lightbox markup (`#lightbox`). On localhost only it injects `dev/agentation.js`. The `<head>` holds canonical, `og:`/`twitter:` tags and a JSON-LD ProfilePage; keep name, title and description in step with the bio.
 - `404.html`: standalone (inline CSS, absolute `/` paths, `noindex`), served by Pages for any missing path.
 - `fonts/`: Geist variable woff2 (latin, latin-ext) from `@fontsource-variable/geist` 5.3.0, OFL (`fonts/OFL.txt`).
 - `script.js`:
   - Grid and card reveal (non-uniform stagger).
   - Bio word roll.
   - Tooltip warmth.
-  - The lightbox (`openProject`, `paddingFn`, thumbnail strip, blur on open/close).
+  - The lightbox (part 5):
+    - One sequence of every shot in project order (`shots`), so the arrows, counter and strip run across the whole grid.
+    - `open` loads and decodes the full image first, then flies it from its grid card (`cardMorph`: scale plus `clip-path` crop, with the radius divided by the scale so corners stay `--radius-card`).
+    - `close` flies back into the card of the shot on screen.
+    - `go` slides and fades between shots. Presses made mid-change are queued (`show`/`step`/`settle`), so none are lost.
+    - Touch swipe follows the finger.
+    - `.lb__img` is created by the script (no `src` in the HTML), and `.page` is inert while it's open.
   - Booking modal (part 6):
     - "Book a call" opens a native `<dialog>` (`#booking` in `index.html`). Cal.com's loader snippet loads `embed.js` from app.cal.com on the first click only, then `Cal.ns.booking("inline")` renders `jadeadesign/30min` into `#booking-cal`.
     - The calendar frame's origin must be `https://cal.com`, not app.cal.com: from app.cal.com the times and avatar never loaded.
@@ -117,7 +123,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
     - Ctrl/Cmd/middle-click, or no JavaScript, keeps the plain link in a new tab.
     - Escape, the close button and a backdrop click all animate it out; focus returns to the button.
     - Real-browser test (headless Chrome's virtual time stalls the Cal.com frame): puppeteer-core with the installed Chrome, against `npm run build:site` served on 127.0.0.1.
-- `styles.css`: the lightbox section is near the end; its tokens are the `--lb-*` variables on `.pswp`.
+- `styles.css`: the lightbox section is at the end (`.lb`, `.lb__*`; tokens `--lb-*` on `.lb`). Just above it, `.lb-icon` / `.lb-tooltip` are the booking modal's close-button parts.
 - `dev/agentation.js`: Agentation annotation toolbar for local feedback, talking to the agentation-mcp server at http://localhost:4747. It isn't deployed.
 
 ## Design decisions
@@ -128,16 +134,14 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - Tooltips show after a 250ms delay, then instantly while warm.
   - Hover effects only under `(hover: hover) and (pointer: fine)`.
   - Reduced motion keeps the fades.
-- **Lightbox** follows the Figma file `Design_playground`, node 304:31075:
-  - Black backdrop with an 8px blur and 16px image radius.
-  - 50px pill buttons; the close X turns white on hover and has a "Close" tooltip.
-  - No arrow at either end, because the lightbox doesn't loop.
-  - The active thumbnail is centred only as far as the strip can scroll.
-  - Images keep their natural aspect ratio, just bigger than in the grid. Don't force a uniform width.
-- **Mobile lightbox:**
-  - Close is always visible.
-  - No prev/next arrows; the thumbnail strip swipes.
-  - Controls fade out quickly (100ms) on close, so none linger.
+- **Lightbox** (user's choice, 2026-12-04; after Mobbin's viewer, Navan screen; replaced PhotoSwipe, which felt jumpy and blurry):
+  - A modal card on the booking modal's backdrop (black 72%, 8px blur, fixed; only its opacity animates).
+  - The card uses the site's panel tokens in both themes: `--pill-bg` fill, `--pill-border` stroke. Radius 16px (`--lb-radius`), 32px from the window (24px on tablets).
+  - Header: avatar, the shot's title, close. Middle: the image at its natural aspect ratio, with arrows on each side. Footer: thumbnail strip centred, counter "2 / 5" on the right.
+  - Each card is one shot, and the lightbox steps through all of them in project order. It doesn't loop, so there's no arrow at either end.
+  - Close and the arrows are 40px dock-style pills with the "Book a call" lift (`--btn-lift`). The close tooltip "Close" is below it.
+  - Phones: a sheet from the bottom (32px below the top), title centred, close on the right, counter above the strip. No arrows on phones or touch screens: swipe or use the strip.
+- **Corner radius:** `--radius-card` is 8px (grid cards and lightbox images; it was 16px until 2026-12-04, user's choice).
 - **Bio:**
   - Desktop: `max-width: 235px` with `text-wrap: pretty`.
   - Tablet (600–899px): 480px, so paragraph 2 breaks after "…and a".
@@ -148,9 +152,9 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - No hover effect: the dither was tried and removed.
 - **Grey text contrast:** light `--text-3` is `#686b72`, dark `--text-2`/`--text-3` are `#8a8d90` (about 4.8:1). The Figma values (`#7f828a`, `#74777a`) fell below WCAG AA's 4.5:1; don't restore them.
 - **Footer:** "built&nbsp;by&nbsp;Abubakri" stays together, so a wrap reads "© 2026, Designed and / built by Abubakri".
-- **Booking modal** reuses the lightbox's chrome:
+- **Booking modal** keeps the old lightbox's chrome (the new lightbox shares only its backdrop):
   - a dark blurred backdrop;
-  - the same close button (dark pill, X turns white, "Close" tooltip), 40px from the top right;
+  - a dark pill close button (X turns white, "Close" tooltip), 40px from the top right;
   - 24px of clear space above the calendar panel;
   - no title, with "Open in a new tab" under the panel.
   - The calendar panel is light in both themes. It hugs the calendar's height, and is centred vertically on screen (bottom padding = top padding minus the "Open in a new tab" row).

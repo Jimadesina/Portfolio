@@ -313,7 +313,7 @@ async function minifyAssets() {
 
 // Hardens a deployed page (the source file is left alone, so local dev keeps the Agentation
 // toolbar): drops the dev-only block from index.html, then adds a Content-Security-Policy so the
-// page runs only its own scripts, PhotoSwipe from jsDelivr and Cal.com's embed, and loads fonts
+// page runs only its own scripts and Cal.com's embed, and loads fonts
 // only from itself (fonts/). Inline scripts are allowed by hash, so editing one only needs a
 // rebuild, not a policy change. (JSON-LD blocks aren't run, so they need no hash.)
 async function securePage(file) {
@@ -332,9 +332,9 @@ async function securePage(file) {
   const csp = [
     "default-src 'self'",
     // app.cal.com: the booking modal's embed script and calendar frame (script.js, part 6).
-    `script-src 'self' https://cdn.jsdelivr.net https://app.cal.com ${inline.join(" ")}`,
+    `script-src 'self' https://app.cal.com ${inline.join(" ")}`,
     "frame-src https://app.cal.com https://cal.com",
-    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+    "style-src 'self' 'unsafe-inline'",
     // cal.com: Cal.com's embed.js adds its own font (cal.com/cal.ttf) to the page.
     "font-src 'self' https://cal.com",
     "img-src 'self' data: blob:",

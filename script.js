@@ -3,7 +3,7 @@
   - Builds the project grid from projects.js (masonry: each card goes into the shortest column)
   - "Show more / Show less" for the bio
   - Social dock + theme switcher (System / Dark / Light)
-  - PhotoSwipe lightbox with zoom-from-card and a thumbnail strip
+  - Lightbox: a modal card the image flies into from its grid card; arrows, counter, strip
   - Motion: card entrance on scroll, bio height, dock pill morphs, theme crossfade
   - Booking modal: "Book a call" opens Cal.com's calendar in a dialog
 */
@@ -22,19 +22,6 @@
   function animationsAllowed() {
     return !reduceMotion.matches && typeof Element.prototype.animate === "function";
   }
-
-  // PhotoSwipe's stylesheet: added here rather than in <head>, so it never delays the first
-  // paint. It goes in before styles.css, so the lightbox overrides in styles.css still win.
-  // It has long finished loading by the time anyone opens a project.
-  (function loadLightboxCss() {
-    var link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = "https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.css";
-    link.integrity = "sha384-IfxC36XL/toUyJ939C73PcgMuRzAZuIzZxE38drsmO5p6jD7ei+Zx/1oA/0l8ysE";
-    link.crossOrigin = "anonymous";
-    var own = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
-    document.head.insertBefore(link, own);
-  })();
 
   /* ------------------------------------------------------------------------
      1. Project data
@@ -87,10 +74,10 @@
     card.appendChild(img);
 
     card.addEventListener("click", function (e) {
-      if (!lightbox) return; // PhotoSwipe failed to load: just follow the link to the image
+      if (!lightbox) return; // no lightbox (very old browser): just follow the link to the image
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      openProject(p, card);
+      lightbox.open(p);
     });
     return card;
   });
@@ -483,7 +470,7 @@
     if (!dock.contains(e.target)) closeDockMenus();
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && !(lightbox && lightbox.pswp)) closeDockMenus();
+    if (e.key === "Escape" && !(lightbox && lightbox.isOpen())) closeDockMenus();
   });
   smallScreen.addEventListener("change", function () {
     dockState.socialOpen = false;
@@ -494,225 +481,337 @@
   applyDock(dockTarget()); // first paint: no morph
 
   /* ------------------------------------------------------------------------
-     5. Lightbox (PhotoSwipe)
+     5. Lightbox: a modal card (styles.css, "Lightbox")
      ------------------------------------------------------------------------ */
 
-  // PhotoSwipe needs each image's pixel size. The build writes it into projects.js;
-  // measuring the file is only a fallback if a size is missing.
-  var sizeCache = {};
+  // Each card is one shot (or a few, for a project folder without layout: separate). The
+  // lightbox steps through every shot in project order, so the arrows, counter and strip
+  // run across the whole grid. It doesn't loop: no arrow before the first or after the last.
+  var lightbox = (function () {
+    var lb = document.getElementById("lightbox");
+    if (!lb || typeof Element.prototype.animate !== "function") return null;
 
-  function measure(src) {
-    if (sizeCache[src]) return Promise.resolve(sizeCache[src]);
-    return new Promise(function (resolve) {
-      var img = new Image();
-      img.onload = function () {
-        var s = { w: img.naturalWidth, h: img.naturalHeight };
-        sizeCache[src] = s;
-        resolve(s);
-      };
-      img.onerror = function () { resolve(null); };
-      img.src = src;
-    });
-  }
+    var backdrop = lb.querySelector(".lb__backdrop");
+    var panel = lb.querySelector(".lb__panel");
+    var stage = lb.querySelector(".lb__stage");
+    var img = document.createElement("img");   // above the card, so it can fly in from the grid
+    img.className = "lb__img";
+    img.alt = "";
+    img.draggable = false;
+    lb.appendChild(img);
+    var title = lb.querySelector(".lb__title");
+    var counter = lb.querySelector(".lb__counter");
+    var thumbs = lb.querySelector(".lb__thumbs");
+    var btnClose = lb.querySelector(".lb__close");
+    var btnPrev = lb.querySelector(".lb__prev");
+    var btnNext = lb.querySelector(".lb__next");
+    var page = document.querySelector(".page");
+    var phone = window.matchMedia("(max-width: 599px)");
+    var noArrows = window.matchMedia("(max-width: 599px), (hover: none)");
 
-  function withTimeout(promise, ms) {
-    return Promise.race([promise, new Promise(function (r) { setTimeout(function () { r(null); }, ms); })]);
-  }
+    var DURATION = 320;   // opening; closing takes 3/4 of it, so leaving never feels like waiting
 
-  var lightbox = null;
-  var activeProject = null;
-  var activeItems = null;
-  var opening = false;
-
-  // Round pill buttons from the Figma lightbox (icons in images/ui).
-  function lightboxIcon(src, w, h) {
-    return '<span class="lb-icon"><img src="' + src + '" width="' + w + '" height="' + h + '" alt=""></span>';
-  }
-
-  // PhotoSwipe's scripts come after this one in index.html, so the grid draws without waiting
-  // for the CDN. All deferred scripts have run by DOMContentLoaded, so set the lightbox up then.
-  // A card clicked before that just opens its image (see the card click handler).
-  document.addEventListener("DOMContentLoaded", function initLightbox() {
-    if (!(window.PhotoSwipeLightbox && window.PhotoSwipe)) return;
-    lightbox = new window.PhotoSwipeLightbox({
-      pswpModule: window.PhotoSwipe,
-      showHideAnimationType: "zoom",
-      bgOpacity: 0.86,                // over an 8px backdrop blur (styles.css)
-      loop: false,                    // stops at the first and last image; their outer arrow hides
-      wheelToZoom: false,
-      counter: false,
-      zoom: false,
-      // Close: grey X, white X on hover (Figma 306:31268), and a "Close" tooltip (306:31273).
-      closeSVG:
-        '<span class="lb-icon lb-icon--close">' +
-          '<img src="images/ui/close.svg" width="12" height="12" alt="">' +
-          '<img class="lb-icon__hover" src="images/ui/close-hover.svg" width="12" height="12" alt="">' +
-        '</span>' +
-        '<span class="lb-tooltip" aria-hidden="true">Close</span>',
-      arrowPrevSVG: lightboxIcon("images/ui/arrow-left.svg", 5.62504, 10.1251),
-      arrowNextSVG: lightboxIcon("images/ui/arrow-right.svg", 5.62504, 10.1251),
-      imageClickAction: "zoom",       // click to zoom in / out (desktop)
-      tapAction: false,               // touch: a tap no longer hides the controls, so close stays in view
-      doubleTapAction: "zoom",        // touch: double-tap or pinch to zoom, swipe to change image
-      // The image area. Desktop (Figma, 1440x725): 88px above the image, then
-      // 46px + 80px thumbnails + 50px below it, and clear of the 50px arrows at 40px.
-      paddingFn: function (viewport) {
-        var hasStrip = activeItems && activeItems.length > 1;
-        if (viewport.x < 600) {
-          return { top: 82, bottom: hasStrip ? 96 : 16, left: 16, right: 16 };
-        }
-        var side = viewport.x < 900 ? 98 : 130;   // inset + 50px arrow + same gap again
-        return { top: 88, bottom: hasStrip ? 176 : 88, left: side, right: side };
-      }
-    });
-
-    // Zoom from the card's frame, not its image: the image may be mid hover-zoom,
-    // while the card's box is exactly the crop the slide opens from and closes back into.
-    lightbox.addFilter("thumbEl", function (thumbEl, data) {
-      return data.element || thumbEl;
-    });
-
-    lightbox.on("uiRegister", function () {
-      var pswp = lightbox.pswp;
-
-      // The design has no visible caption: the project title names the dialog for
-      // screen readers instead (each image's alt also includes it).
-      if (activeProject) {
-        pswp.element.setAttribute("aria-label",
-          activeProject.title + (activeProject.description ? ": " + activeProject.description : ""));
-      }
-
-      // Thumbnail strip along the bottom.
-      pswp.ui.registerElement({
-        name: "thumbnails",
-        order: 9,
-        isButton: false,
-        appendTo: "root",
-        className: "pswp__thumbs",
-        onInit: function (el, pswp) {
-          var count = pswp.getNumItems();
-          if (count < 2) {
-            el.hidden = true;
-            return;
-          }
-          el.setAttribute("role", "group");
-          el.setAttribute("aria-label", "Project images");
-
-          var buttons = [];
-          for (var i = 0; i < count; i++) {
-            (function (index) {
-              var data = pswp.getItemData(index);
-              var b = document.createElement("button");
-              b.type = "button";
-              b.className = "pswp__thumb";
-              b.setAttribute("aria-label", "Show image " + (index + 1) + " of " + count);
-              var img = document.createElement("img");
-              img.src = data.thumb || data.src;   // the small version from the build
-              img.alt = "";
-              img.loading = "lazy";
-              img.decoding = "async";
-              b.appendChild(img);
-              b.addEventListener("click", function () { pswp.goTo(index); });
-              el.appendChild(b);
-              buttons.push(b);
-            })(i);
-          }
-
-          var firstScroll = true;
-          function update() {
-            var current = pswp.currIndex;
-            buttons.forEach(function (b, i) {
-              var on = i === current;
-              b.classList.toggle("is-active", on);
-              if (on) b.setAttribute("aria-current", "true");
-              else b.removeAttribute("aria-current");
-            });
-            // The active thumbnail moves to the middle of the strip where it can; near the
-            // ends the strip stops at its edge, so the first image's thumbnail is leftmost
-            // and the last image's is rightmost (Figma "Update" frames).
-            var active = buttons[current];
-            if (active && el.clientWidth) {
-              var maxLeft = Math.max(0, el.scrollWidth - el.clientWidth);
-              var left = active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2;
-              left = Math.min(maxLeft, Math.max(0, left));
-              var smooth = !firstScroll && !reduceMotion.matches;
-              el.scrollTo({ left: left, behavior: smooth ? "smooth" : "auto" });
-              firstScroll = false;
-            }
-          }
-
-          pswp.on("change", update);
-          requestAnimationFrame(update); // after the lightbox is in the page and has a width
-        }
+    var shots = [];
+    projects.forEach(function (p, i) {
+      p.firstShot = shots.length;
+      p.images.forEach(function (image, k) {
+        shots.push({
+          item: image,
+          card: cards[i],
+          title: image.alt || (p.images.length === 1 ? p.title : p.title + ", image " + (k + 1))
+        });
       });
     });
+    lb.classList.toggle("is-single", shots.length < 2);
 
-    // The buttons' native title tooltips would double up with the "Close" tooltip:
-    // keep the names for screen readers, drop the browser tooltips.
-    lightbox.on("afterInit", function () {
-      lightbox.pswp.element.querySelectorAll(".pswp__button[title]").forEach(function (b) {
-        b.setAttribute("aria-label", b.getAttribute("title"));
-        b.removeAttribute("title");
-      });
-    });
+    var index = -1;       // the shot on screen, -1 when closed
+    var busy = false;     // a flight or a change is running
+    var queued = null;    // a press made meanwhile: "close", or the shot to show next
 
-    // Backdrop blur in step with the zoom (styles.css: .pswp.is-blurred).
-    lightbox.on("openingAnimationStart", function () {
-      lightbox.pswp.element.classList.add("is-blurred");
-    });
-    lightbox.on("closingAnimationStart", function () {
-      lightbox.pswp.element.classList.remove("is-blurred");
-    });
+    function radius() { return cssNumber(root, "--radius-card", 8); }
 
-    lightbox.on("destroy", function () {
-      activeProject = null;
-      activeItems = null;
-    });
+    // Where the image sits in the card's middle row: natural aspect ratio, as big as fits
+    // (never enlarged), clear of the arrows where they show. Measured from layout.
+    function frameFor(item) {
+      var r = stage.getBoundingClientRect();
+      var side = phone.matches ? 16 : (noArrows.matches || shots.length < 2 ? 24 : 24 + 40 + 24);
+      var w0 = item.w || 1600, h0 = item.h || 1000;
+      var s = Math.min((r.width - side * 2) / w0, (r.height - 8) / h0, 1);
+      var w = Math.round(w0 * s), h = Math.round(h0 * s);
+      return { x: Math.round(r.left + (r.width - w) / 2), y: Math.round(r.top + (r.height - h) / 2), w: w, h: h };
+    }
 
-    lightbox.init();
-  });
+    function place(f) {
+      img.style.width = f.w + "px";
+      img.style.height = f.h + "px";
+      img.style.transform = "translate(" + f.x + "px," + f.y + "px)";
+    }
 
-  function openProject(project, card) {
-    if (opening || !lightbox || lightbox.pswp) return;
-    var count = project.images.length;
+    // Load and decode before anything moves, so the image is sharp from the first frame.
+    function ready(src) {
+      var i = new Image();
+      i.src = src;
+      return (i.decode ? i.decode() : new Promise(function (r) { i.onload = i.onerror = r; }))
+        .catch(function () {});
+    }
+    function within(promise, ms) {
+      return Promise.race([promise, new Promise(function (r) { setTimeout(r, ms); })]);
+    }
 
-    function toItem(img, i) {
+    // FLIP between a grid card and the image's place: scale the full-size image down to cover
+    // the card and clip it to the card's crop. The clip radius is divided by the scale, so the
+    // corners stay --radius-card on screen for the whole flight.
+    function cardMorph(cardRect, f) {
+      var rad = radius();
+      var s = Math.max(cardRect.width / f.w, cardRect.height / f.h);
+      var ix = (f.w - cardRect.width / s) / 2, iy = (f.h - cardRect.height / s) / 2;
       return {
-        src: img.src,
-        width: img.w || 1600,
-        height: img.h || 1200,
-        thumb: img.thumb || img.card || img.src,   // small version for the strip
-        alt: img.alt || (count === 1 ? project.title : project.title + ", image " + (i + 1) + " of " + count),
-        element: card,        // every slide zooms back into this card on close
-        thumbCropped: true,   // the card crops its image (object-fit: cover)
-        msrc: i === 0 ? project.cover.src : undefined   // already loaded in the grid: instant placeholder
+        card: {
+          transform: "translate(" + (cardRect.left - ix * s) + "px," + (cardRect.top - iy * s) + "px) scale(" + s + ")",
+          clipPath: "inset(" + iy + "px " + ix + "px round " + (rad / s) + "px)"
+        },
+        open: {
+          transform: "translate(" + f.x + "px," + f.y + "px) scale(1)",
+          clipPath: "inset(0px 0px round " + rad + "px)"
+        }
       };
     }
 
-    function open() {
-      var items = project.images.map(toItem);
-      activeProject = project;
-      activeItems = items;
-      lightbox.loadAndOpen(0, items);
+    // The card rises in: desktop a small lift and fade, phones a sheet from the bottom.
+    function panelFrames() {
+      return phone.matches
+        ? [{ transform: "translateY(100%)" }, { transform: "none" }]
+        : [{ transform: "translateY(12px) scale(0.98)", opacity: 0 }, { transform: "none", opacity: 1 }];
     }
 
-    // Normal case: the build recorded every size, so open straight away.
-    var missing = project.images.filter(function (img) { return !img.w; });
-    if (!missing.length) {
-      open();
-      return;
+    function settle() {
+      busy = false;
+      var q = queued;
+      queued = null;
+      if (q === "close") close();
+      else if (q !== null) go(q);
     }
 
-    // Fallback: briefly measure the images whose size is unknown, then open.
-    opening = true;
-    card.setAttribute("aria-busy", "true");
-    withTimeout(Promise.all(missing.map(function (img) {
-      return measure(img.src).then(function (s) { if (s) { img.w = s.w; img.h = s.h; } });
-    })), 4000).then(open).finally(function () {
-      opening = false;
-      card.removeAttribute("aria-busy");
+    // Presses made mid-change aren't lost: they run when it lands, and repeated arrow
+    // presses add up (three quick → presses move three shots).
+    function show(to) {
+      if (index < 0) return;
+      to = Math.max(0, Math.min(shots.length - 1, to));
+      if (busy) { queued = to; return; }
+      go(to);
+    }
+    function step(d) {
+      show((busy && typeof queued === "number" ? queued : index) + d);
+    }
+
+    function open(i) {
+      if (busy || index >= 0 || !shots[i]) return;
+      busy = true;
+      var shot = shots[i];
+      // Up to 250ms for the full image (usually already cached); past that, fly anyway.
+      within(ready(shot.item.src), 250).then(function () {
+        index = i;
+        buildThumbs();
+        img.src = shot.item.src;
+        img.alt = shot.title;
+        lb.classList.add("is-open");
+        root.style.overflow = "hidden";
+        if (page) page.inert = true;
+        update(false);
+        var f = frameFor(shot.item);           // measured before anything animates
+        place(f);
+        var from = shot.card.getBoundingClientRect();
+        shot.card.classList.add("is-flying");
+
+        function done() {
+          shot.card.classList.remove("is-flying");
+          btnClose.focus({ preventScroll: true });
+          settle();
+        }
+        if (!animationsAllowed()) {
+          [backdrop, panel, img].forEach(function (el) {
+            el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+          });
+          setTimeout(done, 160);
+          return;
+        }
+        backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DURATION, easing: "ease" });
+        panel.animate(panelFrames(), { duration: DURATION, easing: EASE_ARRIVE });
+        var m = cardMorph(from, f);
+        img.animate([m.card, m.open], { duration: DURATION, easing: EASE_ARRIVE }).onfinish = done;
+      });
+    }
+
+    // Closing flies back into the card of the shot on screen, scrolled into view first.
+    function close() {
+      if (index < 0) return;
+      if (busy) { queued = "close"; return; }
+      busy = true;
+      var shot = shots[index];
+      var card = shot.card;
+      var f = frameFor(shot.item);
+      if (page) page.inert = false;
+      card.scrollIntoView({ block: "nearest" });
+      card.classList.add("is-flying");
+
+      function finish() {
+        lb.classList.remove("is-open");
+        [backdrop, panel, img].forEach(function (el) {
+          el.getAnimations().forEach(function (a) { a.cancel(); });   // drop the held last frames
+        });
+        card.classList.remove("is-flying");
+        root.style.overflow = "";
+        img.removeAttribute("src");
+        index = -1;
+        busy = false;
+        queued = null;
+        card.focus({ preventScroll: true });
+      }
+      var motion = animationsAllowed();
+      var opts = { duration: motion ? Math.round(DURATION * 0.75) : 120, easing: EASE_ARRIVE, fill: "forwards" };
+      backdrop.animate([{ opacity: 1 }, { opacity: 0 }], opts);
+      if (!motion) {
+        panel.animate([{ opacity: 1 }, { opacity: 0 }], opts);
+        img.animate([{ opacity: 1 }, { opacity: 0 }], opts).onfinish = finish;
+        return;
+      }
+      panel.animate(panelFrames().reverse(), opts);
+      var m = cardMorph(card.getBoundingClientRect(), f);
+      img.animate([m.open, m.card], opts).onfinish = finish;
+    }
+
+    // Changing shot: the old one slides out a little and fades, the new one slides in.
+    function go(to) {
+      if (busy || index < 0 || to < 0 || to >= shots.length || to === index) return;
+      busy = true;
+      var dir = to > index ? 1 : -1;
+      var shot = shots[to];
+      var motion = animationsAllowed();
+      var old = frameFor(shots[index].item);
+      var shift = motion ? 24 : 0;
+      var out = img.animate([
+        { transform: "translate(" + old.x + "px," + old.y + "px)", opacity: 1 },
+        { transform: "translate(" + (old.x - dir * shift) + "px," + old.y + "px)", opacity: 0 }
+      ], { duration: motion ? 140 : 80, easing: "ease-in", fill: "forwards" });
+      Promise.all([out.finished, within(ready(shot.item.src), 400)]).then(function () {
+        index = to;
+        img.src = shot.item.src;
+        img.alt = shot.title;
+        var f = frameFor(shot.item);
+        place(f);
+        out.cancel();
+        update(true);
+        img.animate([
+          { transform: "translate(" + (f.x + dir * shift) + "px," + f.y + "px)", opacity: 0 },
+          { transform: "translate(" + f.x + "px," + f.y + "px)", opacity: 1 }
+        ], { duration: motion ? 220 : 80, easing: EASE_ARRIVE }).onfinish = settle;
+      });
+    }
+
+    function buildThumbs() {
+      if (thumbs.children.length || shots.length < 2) return;
+      shots.forEach(function (s, i) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "lb__thumb";
+        b.setAttribute("aria-label", "Show shot " + (i + 1) + " of " + shots.length);
+        var t = document.createElement("img");
+        t.src = s.item.thumb || s.item.card || s.item.src;   // the small version from the build
+        t.alt = "";
+        t.decoding = "async";
+        b.appendChild(t);
+        b.addEventListener("click", function () { show(i); });
+        thumbs.appendChild(b);
+      });
+    }
+
+    function update(smooth) {
+      var n = shots.length, i = index;
+      title.textContent = shots[i].title;
+      counter.textContent = (i + 1) + " / " + n;
+      btnPrev.hidden = i === 0;
+      btnNext.hidden = i === n - 1;
+      var buttons = thumbs.children;
+      for (var k = 0; k < buttons.length; k++) {
+        var on = k === i;
+        buttons[k].classList.toggle("is-active", on);
+        if (on) buttons[k].setAttribute("aria-current", "true");
+        else buttons[k].removeAttribute("aria-current");
+      }
+      // Warm both neighbours, so an arrow press is instant.
+      [i - 1, i + 1].forEach(function (k) { if (shots[k]) ready(shots[k].item.src); });
+      // The active thumbnail moves to the middle of the strip where it can.
+      var active = buttons[i];
+      if (active && thumbs.clientWidth) {
+        var maxLeft = Math.max(0, thumbs.scrollWidth - thumbs.clientWidth);
+        var left = active.offsetLeft - thumbs.offsetLeft - (thumbs.clientWidth - active.offsetWidth) / 2;
+        thumbs.scrollTo({ left: Math.min(maxLeft, Math.max(0, left)), behavior: smooth && animationsAllowed() ? "smooth" : "auto" });
+      }
+    }
+
+    btnClose.addEventListener("click", close);
+    btnPrev.addEventListener("click", function () { step(-1); });
+    btnNext.addEventListener("click", function () { step(1); });
+    backdrop.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) {
+      if (index < 0) return;
+      if (e.key === "Escape") { e.preventDefault(); close(); }
+      else if (e.key === "ArrowRight") step(1);
+      else if (e.key === "ArrowLeft") step(-1);
+      else if (e.key === "Tab") {
+        // Keep focus inside the lightbox (the page behind is inert where supported).
+        var f = Array.prototype.filter.call(lb.querySelectorAll("button"), function (b) { return b.offsetParent; });
+        if (!f.length) return;
+        var first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
     });
-  }
+
+    // Swipe (touch and pen): the image follows the finger 1:1, then changes shot or settles
+    // back. At either end it moves a quarter as far, so the end is felt, not hit.
+    (function swipe() {
+      var startX = 0, startY = 0, dx = 0, id = null, base = null, horizontal = null;
+      img.addEventListener("pointerdown", function (e) {
+        if (busy || index < 0 || e.pointerType === "mouse" || shots.length < 2) return;
+        id = e.pointerId; startX = e.clientX; startY = e.clientY; dx = 0; horizontal = null;
+        base = frameFor(shots[index].item);
+      });
+      img.addEventListener("pointermove", function (e) {
+        if (e.pointerId !== id) return;
+        dx = e.clientX - startX;
+        if (horizontal === null && (Math.abs(dx) > 6 || Math.abs(e.clientY - startY) > 6)) {
+          horizontal = Math.abs(dx) > Math.abs(e.clientY - startY);
+          if (horizontal) img.setPointerCapture(id);
+          else { id = null; return; }
+        }
+        if (!horizontal) return;
+        var atEnd = (dx > 0 && index === 0) || (dx < 0 && index === shots.length - 1);
+        img.style.transform = "translate(" + (base.x + (atEnd ? dx * 0.25 : dx)) + "px," + base.y + "px)";
+      });
+      function end(e) {
+        if (e.pointerId !== id) return;
+        id = null;
+        if (!horizontal) return;
+        var to = dx < -60 ? index + 1 : dx > 60 ? index - 1 : index;
+        if (to !== index && to >= 0 && to < shots.length) { place(base); go(to); return; }
+        var from = img.style.transform;
+        place(base);
+        img.animate([{ transform: from }, { transform: img.style.transform }], { duration: 240, easing: EASE_ARRIVE });
+      }
+      img.addEventListener("pointerup", end);
+      img.addEventListener("pointercancel", end);
+    })();
+
+    window.addEventListener("resize", function () {
+      if (index >= 0 && !busy) { place(frameFor(shots[index].item)); update(false); }
+    });
+
+    return {
+      open: function (project) { open(project.firstShot); },
+      isOpen: function () { return index >= 0; }
+    };
+  })();
 
   /* ------------------------------------------------------------------------
      6. Booking modal (Cal.com)
