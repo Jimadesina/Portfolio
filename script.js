@@ -724,9 +724,25 @@
       });
     }
 
+    // Words with a hyphen ("sign-in") are kept whole, so a wrap never splits them.
+    function setTitle(text) {
+      title.textContent = "";
+      text.split(/(\S*\w-\w\S*)/).forEach(function (part, k) {
+        if (!part) return;
+        if (k % 2) {
+          var span = document.createElement("span");
+          span.className = "nowrap";
+          span.textContent = part;
+          title.appendChild(span);
+        } else {
+          title.appendChild(document.createTextNode(part));
+        }
+      });
+    }
+
     function update(smooth) {
       var n = shots.length, i = index;
-      title.textContent = shots[i].title;
+      setTitle(shots[i].title);
       counter.textContent = (i + 1) + " / " + n;
       btnPrev.hidden = i === 0;
       btnNext.hidden = i === n - 1;
@@ -842,9 +858,28 @@
     var loaded = false;
     var failTimer = 0;
     var closeTimer = 0;
-    // The calendar is always light, whatever the site's theme: the modal pins the
-    // light tokens in styles.css to match.
-    var CAL_THEME = "light";
+    // The calendar follows the site's theme (user, 2026-12-04). Cal.com copies the page's
+    // colour scheme into its frame, so a calendar theme that matches the page keeps the frame
+    // transparent; a mismatch is what painted it black. The calendar takes the theme of its
+    // first opening. Cal.com ignores a later theme change, and redrawing it after one
+    // brings the black frame back, so it keeps that theme until the page reloads (the theme
+    // can't change while the modal is open anyway: it covers the dock).
+    var darkSystem = window.matchMedia("(prefers-color-scheme: dark)");
+    function calTheme() {
+      var t = root.dataset.theme;
+      if (t === "dark" || t === "light") return t;
+      return darkSystem.matches ? "dark" : "light";
+    }
+    function drawCal() {
+      var cal = window.Cal.ns[NS];
+      var theme = calTheme();
+      cal("inline", {
+        elementOrSelector: "#booking-cal",
+        calLink: CAL_LINK,
+        config: { layout: "month_view", theme: theme }
+      });
+      cal("ui", { theme: theme, layout: "month_view", hideEventTypeDetails: false });
+    }
 
     function showFallback() {
       if (dialog.classList.contains("is-ready")) return;
@@ -893,12 +928,7 @@
 
       window.Cal("init", NS, { origin: CAL_ORIGIN });
       var cal = window.Cal.ns[NS];
-      cal("inline", {
-        elementOrSelector: "#booking-cal",
-        calLink: CAL_LINK,
-        config: { layout: "month_view", theme: CAL_THEME }
-      });
-      cal("ui", { theme: CAL_THEME, layout: "month_view", hideEventTypeDetails: false });
+      drawCal();
       cal("on", {
         action: "linkReady",
         callback: function () {

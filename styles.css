@@ -314,7 +314,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   border-radius: var(--radius-card);
   overflow: hidden;
   background: var(--card);
-  cursor: zoom-in;
+  cursor: pointer;                       /* a hand, not a magnifier (user, 2026-12-04) */
   transition: transform var(--dur-press) var(--ease-arrive);
 }
 .card--short { aspect-ratio: 668 / 552; }
@@ -693,8 +693,8 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
    - the calendar sits inside it like the lightbox image, in a 12px-cornered panel;
    - footer: "Open in a new tab";
    - phones: the same bottom sheet as the lightbox.
-   The calendar itself is always light (script.js asks Cal.com for "light"), so only its
-   panel pins the light tokens. No color-scheme anywhere on purpose: Cal.com's embed copies
+   The calendar follows the site's theme (script.js passes it to Cal.com, also on a switch).
+   No color-scheme anywhere on purpose: Cal.com's embed copies
    the page's colour scheme into its frame, and if the frame element's scheme differs the
    browser paints the frame opaque (black under the calendar in dark mode).
    ========================================================================== */
@@ -764,12 +764,10 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   font-weight: 500;
 }
 
-/* --- The calendar panel: light in both themes, like an image in the lightbox --- */
+/* --- The calendar panel: sits in the card like the lightbox image. The calendar follows
+   the site's theme, so the panel simply takes the page colour. No visible scrollbar: the
+   card hugs the calendar, and on short screens it still scrolls by wheel, touch or keys. --- */
 .booking__panel {
-  /* Light tokens for the loading message and its link (the calendar is light). */
-  --bg: #f0f2fb;
-  --text: #0f1010;
-  --text-3: #686b72;
   position: relative;
   flex: 0 1 auto;
   min-height: 0;
@@ -778,7 +776,9 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   background: var(--bg);
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: none;
 }
+.booking__panel::-webkit-scrollbar { display: none; }
 .booking:not(.is-ready) .booking__panel { flex-basis: 600px; }
 .booking__status {
   position: absolute;
@@ -799,7 +799,6 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 .booking__cal {
   position: relative;
   min-height: 100%;
-  padding-top: 20px;                     /* matches Cal.com's own side margin around its card */
   opacity: 0;
   transition: opacity 240ms ease;
 }
@@ -855,7 +854,6 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
     margin: 0;
     border-radius: 0;
   }
-  .booking__cal { padding-top: 0; }
   .booking__foot { padding: 12px var(--lb-pad) calc(16px + env(safe-area-inset-bottom)); }
 }
 @keyframes sheet-in  { from { transform: translateY(100%); } }
@@ -928,6 +926,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 .lb__title {
   flex: 1;
   min-width: 0;
+  padding-right: 8px;                    /* a little more room before close (24px in all) */
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -939,6 +938,8 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   font-weight: 500;
   text-wrap: pretty;
 }
+/* Hyphenated words ("sign-in") move to the next line whole instead of splitting. */
+.lb__title .nowrap { white-space: nowrap; }
 
 /* Buttons: the dock's pill, a 50px ring (fill + 1px stroke) around the 40px icon area.
    Hover only lifts it (no fill) and darkens the icon. */

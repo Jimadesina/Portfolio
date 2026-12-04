@@ -118,7 +118,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - Booking modal (part 6):
     - "Book a call" opens a native `<dialog>` (`#booking` in `index.html`). Cal.com's loader snippet loads `embed.js` from app.cal.com on the first click only, then `Cal.ns.booking("inline")` renders `jadeadesign/30min` into `#booking-cal`.
     - The calendar frame's origin must be `https://cal.com`, not app.cal.com: from app.cal.com the times and avatar never loaded.
-    - The calendar is always light (`CAL_THEME`), and `.booking` pins the light tokens. Never set `color-scheme` on the modal: Cal.com's `embed.js` copies the page body's colour scheme into its frame every 50ms, and a mismatch makes the browser paint the frame opaque (black under the calendar in dark mode).
+    - The calendar follows the site theme (`calTheme()`, user, 2026-12-04), taken at its first opening. Cal.com ignores a live theme change, and redrawing it (`inline` again) after a switch painted the frame black, so it keeps that theme until reload. Never set `color-scheme` on the modal: Cal.com's `embed.js` copies the page body's colour scheme into its frame every 50ms, and a mismatch makes the browser paint the frame opaque.
     - `is-ready` is set on Cal.com's `linkReady` event. If not ready after 20s, it shows a link to open Cal.com instead.
     - Ctrl/Cmd/middle-click, or no JavaScript, keeps the plain link in a new tab.
     - Escape, the close button and a click outside the card (phones too) all animate it out; focus returns to the button.
@@ -137,11 +137,12 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 - **Lightbox** (user's choice, 2026-12-04; after Mobbin's viewer, Navan screen; replaced PhotoSwipe, which felt jumpy and blurry):
   - A modal card on the booking modal's backdrop (black 72%, 8px blur, fixed; only its opacity animates).
   - The card has the page's own colour in both themes: `--bg` fill, no stroke (user, 2026-12-04). Radius 16px (`--lb-radius`), 32px from the window (24px on tablets).
-  - Header: the shot's title and close (no avatar), 16px apart. The title is left-aligned on every screen and wraps to at most two lines (then an ellipsis); two lines fit inside the close button's height, so the image never shifts. Middle: the image at its natural aspect ratio, with arrows on each side. Footer: thumbnail strip centred, counter "2 / 5" on the right.
+  - Header: the shot's title and close (no avatar), 16px apart plus 8px padding on the title. Hyphenated words ("sign-in") never split across lines (`setTitle` wraps them in `.nowrap`). The title is left-aligned on every screen and wraps to at most two lines (then an ellipsis); two lines fit inside the close button's height, so the image never shifts. Middle: the image at its natural aspect ratio, with arrows on each side. Footer: thumbnail strip centred, counter "2 / 5" on the right.
   - Each card is one shot, and the lightbox steps through all of them in project order. It doesn't loop, so there's no arrow at either end.
   - Close and the arrows are the dock's pills: a 50px ring (`--pill-bg` fill, 1px `--pill-border`) around the 40px icon area. Hover has no fill: it only lifts (`--btn-lift`, the "Book a call" shadow) and darkens the icon. Each has a dock-style tooltip 8px beside it, facing the image: "Close" and "Next" to the left, "Previous" to the right. Phones: 40px ring, 32px circle.
   - Thumbnails all carry the 1px `--pill-border` stroke; the active one is full opacity, the rest 50%.
   - Phones: a sheet from the bottom (32px below the top), title left, close on the right, counter above the strip. No arrows on phones or touch screens: swipe or use the strip.
+- **Grid cards** use a hand cursor (`cursor: pointer`), not the zoom magnifier (user, 2026-12-04).
 - **Corner radius:** `--radius-card` is 12px (grid cards and lightbox images; user, 2026-12-04: 16 → 8 → 12).
 - **Grid cards** (user's reference image, 2026-12-04):
   - Shape comes from the column, not from `info.txt` (`size:` is ignored). With 3 columns the outer two are tall (aspect 671/663) and the middle short (668/552); with 2 the left is tall; 1 column is all short. Set in `layoutGrid()`.
@@ -160,5 +161,5 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - A card in the page colour (`--bg`), no stroke, 16px corners, 32px from the window (24px on tablets), on the lightbox's backdrop. It hugs the calendar's height.
   - Header: title "Book a call" and the same dock-style close pill (`.lb__btn`, lift on hover, "Close" tooltip), 16px apart.
   - The calendar sits inside like the lightbox image, in a `--radius-card` panel. Footer: "Open in a new tab", right-aligned.
-  - The calendar and its panel stay light in both themes (only `.booking__panel` pins the light tokens).
+  - The calendar follows the site's theme; its panel takes the page colour. No visible scrollbar (`scrollbar-width: none`); on desktop the card fits the calendar, and on short screens it still scrolls.
   - Phones: the lightbox's bottom sheet (32px from the top), calendar full width.
