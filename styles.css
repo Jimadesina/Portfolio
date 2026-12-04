@@ -994,16 +994,22 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   min-width: 0;
   padding: 20px var(--lb-pad) 12px;
 }
+/* Left-aligned, wrapping to a second line when needed (then clipped with an ellipsis).
+   Two lines (40px) fit inside the close button's height, so the header never grows and
+   the image never shifts between shots. */
 .lb__title {
   flex: 1;
   min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   margin: 0;
+  overflow: hidden;
   font-size: 15px;
   line-height: 20px;
   font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-wrap: pretty;
 }
 
 /* Buttons: the dock's pill, a 50px ring (fill + 1px stroke) around the 40px icon area.
@@ -1096,6 +1102,9 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 }
 .lb__prev { left: var(--lb-pad); }
 .lb__next { right: var(--lb-pad); }
+
+/* While the shot changes, the outgoing image is a copy (the ghost) sliding out. */
+.lb__img--ghost { display: none; pointer-events: none; }
 
 /* The image sits above the card, so it can fly from its grid card into place. */
 .lb__img {
@@ -1198,17 +1207,8 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
     max-height: none;
     border-radius: var(--lb-radius) var(--lb-radius) 0 0;
   }
-  .lb__head {
-    position: relative;
-    justify-content: center;
-    padding: 14px var(--lb-pad) 8px;
-  }
-  .lb__title {
-    flex: 0 1 auto;
-    max-width: calc(100% - 2 * (var(--lb-btn) + 12px));
-    text-align: center;
-  }
-  .lb__close { position: absolute; top: 8px; right: var(--lb-pad); }
+  .lb__head { padding: 12px var(--lb-pad) 8px; }
+  .lb__title { font-size: 14px; }
   .lb__tip { display: none; }
   .lb__foot {
     grid-template-columns: 1fr;

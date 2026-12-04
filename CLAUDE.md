@@ -112,8 +112,8 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
     - One sequence of every shot in project order (`shots`), so the arrows, counter and strip run across the whole grid.
     - `open` loads and decodes the full image first, then flies it from its grid card (`cardMorph`: scale plus `clip-path` crop, with the radius divided by the scale so corners stay `--radius-card`).
     - `close` flies back into the card of the shot on screen.
-    - `go` slides and fades between shots. Presses made mid-change are queued (`show`/`step`/`settle`), so none are lost.
-    - Touch swipe follows the finger.
+    - `go` is one continuous slide: the outgoing image (a copy, `ghost`) and the incoming one move together and cross-fade (about 420ms, strong ease-out; travel about a third of the stage). The new image is decoded first. Arrows, keys, thumbnails and swipes all use it. Presses made mid-change are queued (`show`/`step`/`settle`), so none are lost.
+    - Touch swipe follows the finger 1:1. Past 60px or a flick (> 0.4px/ms) changes shot, and the slide carries on from the finger's offset (`go(to, dx)`). Otherwise it settles back, with a quarter-strength pull at either end.
     - `.lb__img` is created by the script (no `src` in the HTML), and `.page` is inert while it's open.
   - Booking modal (part 6):
     - "Book a call" opens a native `<dialog>` (`#booking` in `index.html`). Cal.com's loader snippet loads `embed.js` from app.cal.com on the first click only, then `Cal.ns.booking("inline")` renders `jadeadesign/30min` into `#booking-cal`.
@@ -137,11 +137,11 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 - **Lightbox** (user's choice, 2026-12-04; after Mobbin's viewer, Navan screen; replaced PhotoSwipe, which felt jumpy and blurry):
   - A modal card on the booking modal's backdrop (black 72%, 8px blur, fixed; only its opacity animates).
   - The card has the page's own colour in both themes: `--bg` fill, no stroke (user, 2026-12-04). Radius 16px (`--lb-radius`), 32px from the window (24px on tablets).
-  - Header: the shot's title and close (no avatar). Middle: the image at its natural aspect ratio, with arrows on each side. Footer: thumbnail strip centred, counter "2 / 5" on the right.
+  - Header: the shot's title and close (no avatar). The title is left-aligned on every screen and wraps to at most two lines (then an ellipsis); two lines fit inside the close button's height, so the image never shifts. Middle: the image at its natural aspect ratio, with arrows on each side. Footer: thumbnail strip centred, counter "2 / 5" on the right.
   - Each card is one shot, and the lightbox steps through all of them in project order. It doesn't loop, so there's no arrow at either end.
   - Close and the arrows are the dock's pills: a 50px ring (`--pill-bg` fill, 1px `--pill-border`) around the 40px icon area. Hover has no fill: it only lifts (`--btn-lift`, the "Book a call" shadow) and darkens the icon. Each has a dock-style tooltip 8px beside it, facing the image: "Close" and "Next" to the left, "Previous" to the right. Phones: 40px ring, 32px circle.
   - Thumbnails all carry the 1px `--pill-border` stroke; the active one is full opacity, the rest 50%.
-  - Phones: a sheet from the bottom (32px below the top), title centred, close on the right, counter above the strip. No arrows on phones or touch screens: swipe or use the strip.
+  - Phones: a sheet from the bottom (32px below the top), title left, close on the right, counter above the strip. No arrows on phones or touch screens: swipe or use the strip.
 - **Corner radius:** `--radius-card` is 12px (grid cards and lightbox images; user, 2026-12-04: 16 → 8 → 12).
 - **Grid cards** (user's reference image, 2026-12-04):
   - Shape comes from the column, not from `info.txt` (`size:` is ignored). With 3 columns the outer two are tall (aspect 671/663) and the middle short (668/552); with 2 the left is tall; 1 column is all short. Set in `layoutGrid()`.

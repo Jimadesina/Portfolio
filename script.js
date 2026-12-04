@@ -691,31 +691,57 @@
       img.animate([m.open, m.card], opts).onfinish = finish;
     }
 
-    // Changing shot: the old one slides out a little and fades, the new one slides in.
-    function go(to) {
+    // Changing shot: one continuous slide. The outgoing image (a copy in `ghost`) and the
+    // incoming one move together and cross-fade, so there's no stop between them. The new
+    // image is decoded first (neighbours are usually warm already), so nothing stalls mid-way.
+    // A swipe hands over its finger offset (fromDx) and the slide carries on from there.
+    var ghost = document.createElement("img");
+    ghost.className = "lb__img lb__img--ghost";
+    ghost.alt = "";
+    ghost.setAttribute("aria-hidden", "true");
+    lb.insertBefore(ghost, img);
+
+    function go(to, fromDx) {
       if (busy || index < 0 || to < 0 || to >= shots.length || to === index) return;
       busy = true;
       var dir = to > index ? 1 : -1;
       var shot = shots[to];
-      var motion = animationsAllowed();
-      var old = frameFor(shots[index].item);
-      var shift = motion ? 24 : 0;
-      var out = img.animate([
-        { transform: "translate(" + old.x + "px," + old.y + "px)", opacity: 1 },
-        { transform: "translate(" + (old.x - dir * shift) + "px," + old.y + "px)", opacity: 0 }
-      ], { duration: motion ? 140 : 80, easing: "ease-in", fill: "forwards" });
-      Promise.all([out.finished, within(ready(shot.item.src), 400)]).then(function () {
+      var oldFrame = frameFor(shots[index].item);
+      var offset = fromDx || 0;
+      within(ready(shot.item.src), 400).then(function () {
+        var motion = animationsAllowed();
+        // The outgoing image becomes the ghost, exactly where it is now.
+        ghost.src = img.currentSrc || img.src;
+        ghost.style.width = oldFrame.w + "px";
+        ghost.style.height = oldFrame.h + "px";
+        ghost.style.display = "block";
+
         index = to;
         img.src = shot.item.src;
         img.alt = shot.title;
+        update(true);                        // title first: it can change the header's height
         var f = frameFor(shot.item);
         place(f);
-        out.cancel();
-        update(true);
+
+        // Travel: about a third of the stage, so the move reads as "next" without crossing
+        // the whole screen. Duration shrinks with whatever the finger already covered.
+        var travel = motion ? Math.min(stage.clientWidth * 0.35, 360) : 0;
+        var remaining = travel ? Math.max(0.35, 1 - Math.abs(offset) / travel) : 1;
+        var opts = { duration: motion ? Math.round(420 * remaining) : 160, easing: EASE_ARRIVE, fill: "forwards" };
+        var out = ghost.animate([
+          { transform: "translate(" + (oldFrame.x + offset) + "px," + oldFrame.y + "px)", opacity: 1 },
+          { transform: "translate(" + (oldFrame.x - dir * travel) + "px," + oldFrame.y + "px)", opacity: 0 }
+        ], opts);
+        var startX = f.x + dir * travel + (offset && travel ? offset : 0);
         img.animate([
-          { transform: "translate(" + (f.x + dir * shift) + "px," + f.y + "px)", opacity: 0 },
+          { transform: "translate(" + startX + "px," + f.y + "px)", opacity: 0 },
           { transform: "translate(" + f.x + "px," + f.y + "px)", opacity: 1 }
-        ], { duration: motion ? 220 : 80, easing: EASE_ARRIVE }).onfinish = settle;
+        ], { duration: opts.duration, easing: EASE_ARRIVE }).onfinish = function () {
+          out.cancel();
+          ghost.style.display = "none";
+          ghost.removeAttribute("src");
+          settle();
+        };
       });
     }
 
@@ -779,18 +805,24 @@
       }
     });
 
-    // Swipe (touch and pen): the image follows the finger 1:1, then changes shot or settles
-    // back. At either end it moves a quarter as far, so the end is felt, not hit.
+    // Swipe (touch and pen): the image follows the finger 1:1. On release it changes shot if
+    // dragged past 60px or flicked (fast enough), carrying on from where the finger left it;
+    // otherwise it settles back. At either end it moves a quarter as far, so the end is felt.
     (function swipe() {
       var startX = 0, startY = 0, dx = 0, id = null, base = null, horizontal = null;
+      var lastX = 0, lastT = 0, velocity = 0;
       img.addEventListener("pointerdown", function (e) {
         if (busy || index < 0 || e.pointerType === "mouse" || shots.length < 2) return;
-        id = e.pointerId; startX = e.clientX; startY = e.clientY; dx = 0; horizontal = null;
+        id = e.pointerId; startX = lastX = e.clientX; startY = e.clientY; lastT = e.timeStamp;
+        dx = 0; velocity = 0; horizontal = null;
         base = frameFor(shots[index].item);
       });
       img.addEventListener("pointermove", function (e) {
         if (e.pointerId !== id) return;
         dx = e.clientX - startX;
+        var dt = e.timeStamp - lastT;
+        if (dt > 0) velocity = 0.8 * ((e.clientX - lastX) / dt) + 0.2 * velocity;   // px per ms, smoothed
+        lastX = e.clientX; lastT = e.timeStamp;
         if (horizontal === null && (Math.abs(dx) > 6 || Math.abs(e.clientY - startY) > 6)) {
           horizontal = Math.abs(dx) > Math.abs(e.clientY - startY);
           if (horizontal) img.setPointerCapture(id);
@@ -804,11 +836,13 @@
         if (e.pointerId !== id) return;
         id = null;
         if (!horizontal) return;
-        var to = dx < -60 ? index + 1 : dx > 60 ? index - 1 : index;
-        if (to !== index && to >= 0 && to < shots.length) { place(base); go(to); return; }
+        var flick = Math.abs(velocity) > 0.4 && Math.abs(dx) > 16;
+        var dirn = dx < 0 ? 1 : -1;
+        var to = (Math.abs(dx) > 60 || flick) ? index + dirn : index;
+        if (to !== index && to >= 0 && to < shots.length) { place(base); go(to, dx); return; }
         var from = img.style.transform;
         place(base);
-        img.animate([{ transform: from }, { transform: img.style.transform }], { duration: 240, easing: EASE_ARRIVE });
+        img.animate([{ transform: from }, { transform: img.style.transform }], { duration: 300, easing: EASE_ARRIVE });
       }
       img.addEventListener("pointerup", end);
       img.addEventListener("pointercancel", end);
