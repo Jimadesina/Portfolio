@@ -68,13 +68,19 @@ while loading. Your originals stay untouched in `images/` and are not published.
 | `npm run dev` | Builds, then serves the site at http://localhost:3000 |
 | `npm run build` | Just rebuilds `projects.js` and `media/` (after adding images while `dev` runs) |
 | `npm run build:site` | Builds the deployable site into `_site/` (what GitHub Pages publishes) |
+| `npm test` | Tests `_site/` in Chrome, Firefox and Safari's engine, at desktop, iPad and phone sizes |
+| `npm run lint:html` | Checks `_site/` HTML is valid |
+| `npm run lighthouse` | Lighthouse scores for `_site/` (fails below 95 for accessibility, best practices, SEO) |
+| `npm run og` | Redraws `images/ui/og-image.png`, the link-preview picture (after changing name or avatar) |
+
+The three checks need the build first (`npm run build:site`), and the browsers once per machine
+(`npx playwright install chromium firefox webkit`). They also run on GitHub for every pull
+request into `main` (`.github/workflows/test.yml`); the reports are attached to the run.
 
 ## Publishing (GitHub Pages)
 
-One-time setup: on GitHub open **Settings → Pages → Build and deployment** and set
-**Source** to **GitHub Actions**. After that, every push to `main` publishes the site at
-`https://jimadesina.github.io/Portfolio/`. When you buy a domain, add it under the same
-Settings → Pages screen ("Custom domain") and point the domain's DNS at GitHub.
+Every push to `main` publishes the site at https://jadeadesign.com (Settings → Pages,
+source: GitHub Actions; the domain's DNS is at Spaceship).
 
 ## Contact links
 
@@ -83,5 +89,7 @@ the email, update both the `mailto:` link and the text inside the `<span class="
 
 ## Change your bio or avatar
 
-- Bio and name: in `index.html`, inside `<aside class="profile">`.
+- Bio and name: in `index.html`, inside `<aside class="profile">`. The same name, title and
+  description also appear in the `<head>` (title, description, `og:` link-preview tags and the
+  JSON-LD block), so update those too, then run `npm run og` to redraw the preview image.
 - Avatar: `images/profile/avatar.webp`, a 216 × 216 tile with rounded corners and no rim, shown at 56px. The rim is a CSS stroke that follows the theme. To change it, ask Claude to convert a new export.

@@ -5,10 +5,52 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Abubakri Adesina — Product Designer</title>
   <meta name="description" content="Abubakri Adesina designs mobile apps, websites, and brands that bring together functionality, aesthetics, and business thinking.">
+  <link rel="canonical" href="https://jadeadesign.com/">
+  <!-- Mobile browser bar colour: the page background in each theme. -->
+  <meta name="theme-color" content="#f0f2fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#202122" media="(prefers-color-scheme: dark)">
   <!-- Favicons: generated from images/profile/avatar.webp by scripts/build.mjs. -->
   <link rel="icon" href="media/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="media/icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="media/apple-touch-icon.png">
+
+  <!-- Link previews (LinkedIn, X, WhatsApp, Slack, iMessage...). The image is images/ui/og-image.png,
+       1200x630. These URLs must be absolute. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Abubakri Adesina">
+  <meta property="og:title" content="Abubakri Adesina — Product Designer">
+  <meta property="og:description" content="I design mobile apps, websites, and brands that bring together functionality, aesthetics, and business thinking.">
+  <meta property="og:url" content="https://jadeadesign.com/">
+  <meta property="og:image" content="https://jadeadesign.com/images/ui/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Abubakri Adesina, Product Designer">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@jadea_design">
+  <meta name="twitter:creator" content="@jadea_design">
+
+  <!-- Structured data: tells search engines who this site is about. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    "url": "https://jadeadesign.com/",
+    "name": "Abubakri Adesina — Product Designer",
+    "mainEntity": {
+      "@type": "Person",
+      "name": "Abubakri Adesina",
+      "jobTitle": "Product Designer",
+      "description": "Designs mobile apps, websites, and brands that bring together functionality, aesthetics, and business thinking.",
+      "url": "https://jadeadesign.com/",
+      "image": "https://jadeadesign.com/images/profile/avatar.webp",
+      "sameAs": [
+        "https://x.com/jadea_design",
+        "https://www.instagram.com/jadeadesign/",
+        "https://www.linkedin.com/in/jadeadesign/"
+      ]
+    }
+  }
+  </script>
 
   <!-- Apply the saved theme before first paint so the page never flashes the wrong colours. -->
   <script>
@@ -20,11 +62,11 @@
     })();
   </script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
-  <!-- integrity: the browser refuses the file if the CDN ever serves anything but this exact version. -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.css" integrity="sha384-IfxC36XL/toUyJ939C73PcgMuRzAZuIzZxE38drsmO5p6jD7ei+Zx/1oA/0l8ysE" crossorigin="anonymous">
+  <!-- The font is self-hosted (fonts/); preloading it lets text paint in Geist straight away. -->
+  <link rel="preload" href="fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <!-- PhotoSwipe's CSS is only needed once the lightbox opens, so script.js adds it after the
+       page has painted (with the integrity hash), instead of blocking the first paint here. -->
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -134,9 +176,9 @@
   <dialog class="booking" id="booking" aria-label="Book a call">
     <!-- Same close button as the lightbox: dark pill, grey X that turns white, "Close" tooltip. -->
     <button class="booking__close" type="button" aria-label="Close" autofocus>
-      <span class="lb-icon">
-        <img src="images/ui/close.svg" width="11.625" height="11.625" alt="">
-        <img class="lb-icon__hover" src="images/ui/close-hover.svg" width="11.625" height="11.625" alt="">
+      <span class="lb-icon lb-icon--close">
+        <img src="images/ui/close.svg" width="12" height="12" alt="">
+        <img class="lb-icon__hover" src="images/ui/close-hover.svg" width="12" height="12" alt="">
       </span>
       <span class="lb-tooltip" aria-hidden="true">Close</span>
     </button>
@@ -147,11 +189,13 @@
     <a class="booking__newtab" href="https://cal.com/jadeadesign/30min" target="_blank" rel="noopener">Open in a new tab</a>
   </dialog>
 
-  <!-- PhotoSwipe (lightbox) from a CDN; plain-script builds, so no server or build step is needed. -->
-  <script src="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/umd/photoswipe.umd.min.js" integrity="sha384-k8EKyYcONphQ7zH4cQ0888JapXwrLTXQl/Ue1/jYgjVYahln1NWpnt2S4IC56LNh" crossorigin="anonymous" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/umd/photoswipe-lightbox.umd.min.js" integrity="sha384-IiBVbUz6+U+Tbm/ijO2P0XRwcVzNfrMzloNLkrqHkbi6w5H0v6ie4fI9BIO4SwdK" crossorigin="anonymous" defer></script>
   <script src="projects.js" defer></script>
   <script src="script.js" defer></script>
+  <!-- PhotoSwipe (lightbox) from a CDN; plain-script builds, so no server or build step is needed.
+       After script.js on purpose: the grid draws without waiting for these, and script.js sets
+       the lightbox up on DOMContentLoaded, once they have run. -->
+  <script src="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/umd/photoswipe.umd.min.js" integrity="sha384-k8EKyYcONphQ7zH4cQ0888JapXwrLTXQl/Ue1/jYgjVYahln1NWpnt2S4IC56LNh" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/umd/photoswipe-lightbox.umd.min.js" integrity="sha384-IiBVbUz6+U+Tbm/ijO2P0XRwcVzNfrMzloNLkrqHkbi6w5H0v6ie4fI9BIO4SwdK" crossorigin="anonymous" defer></script>
 
   <!-- Dev only: the Agentation feedback toolbar, loaded only when served from localhost (npm run dev).
        The build removes everything from here to "end dev only" from the deployed page. -->

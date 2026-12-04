@@ -25,13 +25,16 @@
 
   Usage:
     node scripts/build.mjs           generate media/ and projects.js (npm run build)
-    node scripts/build.mjs --site    also assemble the deployable site in _site/ (npm run build:site),
-                                     with ?v=<hash> on the CSS/JS links so deploys aren't hidden by the browser cache
+    node scripts/build.mjs --site    also assemble the deployable site in _site/ (npm run build:site):
+                                     minified CSS/JS with ?v=<hash> links (so deploys aren't hidden by the
+                                     browser cache), a preload for the first cover, robots.txt, sitemap.xml,
+                                     favicon.ico, 404.html, and the security policy on both pages
 */
 import sharp from "sharp";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { transform } from "esbuild";
 
 const ROOT = process.cwd();
 const SRC = path.join(ROOT, "images");
@@ -41,6 +44,7 @@ const SKIP_FOLDERS = new Set(["profile", "ui"]);       // site assets, not proje
 const IMAGE_EXT = /\.(png|jpe?g|webp|avif)$/i;
 const VARIANTS = { thumb: 160, card: 720, full: 2000 };
 const QUALITY = 82;
+const SITE_URL = "https://jadeadesign.com/";        // canonical address: sitemap, robots.txt
 
 const byName = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
 const posix = (p) => p.split(path.sep).join("/");
@@ -180,30 +184,74 @@ async function writeFaviconIco(file) {
   await fs.writeFile(file, Buffer.concat([head, img]));
 }
 
-async function buildSite() {
+async function buildSite(projects) {
   await fs.rm(SITE, { recursive: true, force: true });
   await fs.mkdir(SITE, { recursive: true });
-  const copy = ["index.html", "styles.css", "script.js", "projects.js", "media", "images/ui", "images/profile"];
+  const copy = ["index.html", "404.html", "styles.css", "script.js", "projects.js", "fonts", "media", "images/ui", "images/profile"];
   for (const item of copy) {
     await fs.cp(path.join(ROOT, item), path.join(SITE, item), { recursive: true });
   }
   await fs.writeFile(path.join(SITE, ".nojekyll"), "");   // GitHub Pages: serve files as they are
   await writeFaviconIco(path.join(SITE, "favicon.ico"));
+  await writeSeoFiles();
+  await preloadFirstCover(projects);
+  await minifyAssets();
   await versionAssets();
-  await securePage();
+  await securePage("index.html");
+  await securePage("404.html");
 }
 
-// Hardens the deployed index.html (the source file is left alone, so local dev keeps
-// the Agentation toolbar): drops the dev-only block, then adds a Content-Security-Policy
-// so the page runs only its own scripts, PhotoSwipe from jsDelivr and Cal.com's embed. Inline scripts
-// are allowed by hash, so editing one only needs a rebuild, not a policy change.
-async function securePage() {
+// robots.txt (crawl everything; here is the sitemap) and sitemap.xml (the one page, dated by this build).
+async function writeSeoFiles() {
+  await fs.writeFile(path.join(SITE, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`);
+  const today = new Date().toISOString().slice(0, 10);
+  await fs.writeFile(path.join(SITE, "sitemap.xml"),
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    `  <url><loc>${SITE_URL}</loc><lastmod>${today}</lastmod></url>\n` +
+    "</urlset>\n");
+}
+
+// The first card's cover is the largest thing on screen at load, but script.js only creates it
+// once the scripts have run. A preload in <head> lets the browser start fetching it at once.
+async function preloadFirstCover(projects) {
+  if (!projects.length) return;
   const page = path.join(SITE, "index.html");
   let html = await fs.readFile(page, "utf8");
+  const tag = `  <link rel="preload" href="${projects[0].cover.src}" as="image" type="image/webp" fetchpriority="high">\n`;
+  const at = /([ \t]*<link rel="stylesheet" href="styles\.css">)/;
+  if (!at.test(html)) throw new Error("preloadFirstCover: no styles.css link in index.html");
+  html = html.replace(at, tag + "$1");
+  await fs.writeFile(page, html);
+}
 
-  const dev = /[ \t]*<!-- Dev only:[\s\S]*?<!-- end dev only -->\r?\n?/;
-  if (!dev.test(html)) throw new Error("securePage: dev-only block not found in index.html");
-  html = html.replace(dev, "");
+// Minifies the deployed CSS and JS (the source files stay readable). Runs before versionAssets,
+// so each ?v= hash is of the file actually served.
+async function minifyAssets() {
+  for (const [file, loader] of [["styles.css", "css"], ["script.js", "js"], ["projects.js", "js"]]) {
+    const out = path.join(SITE, file);
+    const { code } = await transform(await fs.readFile(out, "utf8"), {
+      loader, minify: true, legalComments: "none",
+      target: loader === "css" ? ["chrome100", "edge100", "firefox100", "safari15"] : "es2017"
+    });
+    await fs.writeFile(out, code);
+  }
+}
+
+// Hardens a deployed page (the source file is left alone, so local dev keeps the Agentation
+// toolbar): drops the dev-only block from index.html, then adds a Content-Security-Policy so the
+// page runs only its own scripts, PhotoSwipe from jsDelivr and Cal.com's embed, and loads fonts
+// only from itself (fonts/). Inline scripts are allowed by hash, so editing one only needs a
+// rebuild, not a policy change. (JSON-LD blocks aren't run, so they need no hash.)
+async function securePage(file) {
+  const page = path.join(SITE, file);
+  let html = await fs.readFile(page, "utf8");
+
+  if (file === "index.html") {
+    const dev = /[ \t]*<!-- Dev only:[\s\S]*?<!-- end dev only -->\r?\n?/;
+    if (!dev.test(html)) throw new Error("securePage: dev-only block not found in index.html");
+    html = html.replace(dev, "");
+  }
 
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
     // Browsers turn CRLF into LF before hashing, so do the same (matters on a Windows checkout).
@@ -213,8 +261,8 @@ async function securePage() {
     // app.cal.com: the booking modal's embed script and calendar frame (script.js, part 6).
     `script-src 'self' https://cdn.jsdelivr.net https://app.cal.com ${inline.join(" ")}`,
     "frame-src https://app.cal.com https://cal.com",
-    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
-    "font-src https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+    "font-src 'self'",
     "img-src 'self' data: blob:",
     "connect-src 'self' https://app.cal.com",
     "object-src 'none'",
@@ -225,7 +273,7 @@ async function securePage() {
     `  <meta http-equiv="Content-Security-Policy" content="${csp}">\n` +
     `  <meta name="referrer" content="strict-origin-when-cross-origin">\n`;
   html = html.replace(/(<meta name="viewport"[^>]*>\r?\n)/, `$1${meta}`);
-  if (!html.includes("Content-Security-Policy")) throw new Error("securePage: could not insert the CSP");
+  if (!html.includes("Content-Security-Policy")) throw new Error(`securePage: could not insert the CSP in ${file}`);
   await fs.writeFile(page, html);
 }
 
@@ -249,6 +297,6 @@ const projects = await buildProjects();
 await buildIcons();
 console.log(`Built ${projects.length} project${projects.length === 1 ? "" : "s"} -> projects.js, media/ (plus favicons)`);
 if (process.argv.includes("--site")) {
-  await buildSite();
+  await buildSite(projects);
   console.log("Site assembled in _site/");
 }
