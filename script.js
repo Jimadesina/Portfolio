@@ -708,13 +708,9 @@
     var loaded = false;
     var failTimer = 0;
     var closeTimer = 0;
-    var prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
-
-    function theme() {
-      var t = root.dataset.theme;
-      if (t === "dark" || t === "light") return t;
-      return prefersDark.matches ? "dark" : "light";
-    }
+    // The calendar is always light, whatever the site's theme: the modal pins the
+    // light tokens in styles.css to match.
+    var CAL_THEME = "light";
 
     function showFallback() {
       if (dialog.classList.contains("is-ready")) return;
@@ -766,9 +762,9 @@
       cal("inline", {
         elementOrSelector: "#booking-cal",
         calLink: CAL_LINK,
-        config: { layout: "month_view", theme: theme() }
+        config: { layout: "month_view", theme: CAL_THEME }
       });
-      cal("ui", { theme: theme(), layout: "month_view", hideEventTypeDetails: false });
+      cal("ui", { theme: CAL_THEME, layout: "month_view", hideEventTypeDetails: false });
       cal("on", {
         action: "linkReady",
         callback: function () {
@@ -787,7 +783,6 @@
       dialog.classList.remove("is-closing");
       if (!dialog.open) dialog.showModal();
       if (!loaded) loadCal();
-      else window.Cal.ns[NS]("ui", { theme: theme() });   // follow a theme change since last time
     }
 
     function close() {

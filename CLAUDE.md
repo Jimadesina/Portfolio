@@ -108,7 +108,8 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - Booking modal (part 6):
     - "Book a call" opens a native `<dialog>` (`#booking` in `index.html`). Cal.com's loader snippet loads `embed.js` from app.cal.com on the first click only, then `Cal.ns.booking("inline")` renders `jadeadesign/30min` into `#booking-cal`.
     - The calendar frame's origin must be `https://cal.com`, not app.cal.com: from app.cal.com the times and avatar never loaded.
-    - It follows the current theme, and `is-ready` is set on Cal.com's `linkReady` event. If not ready after 20s, it shows a link to open Cal.com instead.
+    - The calendar is always light (`CAL_THEME`), and `.booking` pins the light tokens. Never set `color-scheme` on the modal: Cal.com's `embed.js` copies the page body's colour scheme into its frame every 50ms, and a mismatch makes the browser paint the frame opaque (black under the calendar in dark mode).
+    - `is-ready` is set on Cal.com's `linkReady` event. If not ready after 20s, it shows a link to open Cal.com instead.
     - Ctrl/Cmd/middle-click, or no JavaScript, keeps the plain link in a new tab.
     - Escape, the close button and a backdrop click all animate it out; focus returns to the button.
     - Real-browser test (headless Chrome's virtual time stalls the Cal.com frame): puppeteer-core with the installed Chrome, against `npm run build:site` served on 127.0.0.1.
@@ -147,4 +148,5 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - the same close button (dark pill, X turns white, "Close" tooltip), 40px from the top right;
   - 24px of clear space above the calendar panel;
   - no title, with "Open in a new tab" under the panel.
-  - Mobile is a full-screen sheet with a top bar; only the close button is the lightbox's (40px).
+  - The calendar panel is light in both themes. It hugs the calendar's height, and is centred vertically on screen (bottom padding = top padding minus the "Open in a new tab" row).
+  - Mobile is a full-screen light sheet with a top bar. Its 40px close button looks like the dock's pills (white fill, `--pill-border` stroke) in both themes.
