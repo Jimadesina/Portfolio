@@ -1085,7 +1085,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   border-radius: 12px;
   overflow: hidden;
   background: var(--card);
-  opacity: 0.5;
+  opacity: 0.35;                         /* the rest fade back so the shot on screen stands out, pale or not (user, 2026-12-05) */
   cursor: pointer;
   transition: opacity 200ms ease, transform var(--dur-press) var(--ease-arrive);
 }
