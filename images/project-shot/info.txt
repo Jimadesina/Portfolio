@@ -1,3 +1,7 @@
+# To add a shot: drop the image into this folder (any name, PNG/JPG/WebP, any size),
+# then add one line below:   alt: <file name as you dropped it> = <what the screen shows>
+# Cards appear in the order of these lines. The build turns the image into a web-sized
+# WebP and moves the original to images/_originals/ (never published).
 layout: separate
 alt: sfx-dashboard.webp = SFx Business dashboard with portfolio value chart and recent activity
 alt: sfx-account.webp = SFx Business accounts overview with currency wallets

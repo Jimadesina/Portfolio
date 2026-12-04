@@ -23,6 +23,10 @@
                                   titled by its alt text; images with an alt: line come first,
                                   in the order of those lines, then the rest by file name
 
+  Tidying (on your computer, not in CI): any image in a project folder that isn't a lowercase-
+  hyphen WebP of at most 2000px is converted to one, and the original moves to
+  images/_originals/<folder>/ (git-ignored). So you can drop raw exports straight in.
+
   What it makes (both are generated, never edit them, both are git-ignored):
     media/<project>/<image>-thumb.webp   160px wide   lightbox thumbnail strip
     media/<project>/<image>-card.webp    720px wide   grid card + zoom placeholder
@@ -52,7 +56,13 @@ const VARIANTS = { thumb: 160, card: 720, full: 2000 };
 const QUALITY = 82;
 const SITE_URL = "https://jadeadesign.com/";        // canonical address: sitemap, robots.txt
 
+const ORIGINALS = path.join(SRC, "_originals");     // raw exports moved here; git-ignored, never published
+
 const byName = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+// "Image-Team members.PNG" -> "image-team-members": the web name of a dropped file, and how
+// alt: lines are matched, so an alt: line may use either the dropped name or the web name.
+const slug = (file) => path.parse(file).name.toLowerCase()
+  .replace(/[\s_.]+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "") || "image";
 const posix = (p) => p.split(path.sep).join("/");
 
 function titleFromFolder(name) {
@@ -73,13 +83,44 @@ async function readInfo(dir) {
       const key = m[1].toLowerCase();
       if (key === "alt") {
         const a = m[2].match(/^(.+?)\s*=\s*(.+)$/);
-        if (a) info.alt.set(a[1].toLowerCase(), a[2]);
+        if (a) info.alt.set(slug(a[1]), a[2]);
       } else {
         info[key] = m[2];
       }
     }
   } catch { /* no info.txt: defaults */ }
   return info;
+}
+
+// Makes a project folder repo-ready: every image becomes a lowercase-hyphen WebP at most
+// 2000px wide (the largest size the site uses), and the original export moves to
+// images/_originals/<folder>/, which git ignores. Only on your computer, not in CI (CI builds
+// what is already committed). Returns the folder's image files afterwards.
+async function tidyFolder(folder, dir) {
+  const files = (await fs.readdir(dir)).filter((f) => IMAGE_EXT.test(f));
+  if (process.env.CI) return files;
+  for (const file of files) {
+    const target = `${slug(file)}.webp`;
+    const src = path.join(dir, file);
+    const isWebp = /\.webp$/i.test(file);
+    const { width } = await sharp(src).metadata();
+    if (isWebp && width <= VARIANTS.full && file === target) continue;   // already tidy
+    if (file !== target && await fs.access(path.join(dir, target)).then(() => true, () => false)) {
+      console.warn(`  left ${folder}/${file} as it is: ${target} already exists`);
+      continue;
+    }
+    if (isWebp && width <= VARIANTS.full) {
+      await fs.rename(src, path.join(dir, target));                      // only the name was off
+    } else {
+      await sharp(src).rotate().resize({ width: VARIANTS.full, withoutEnlargement: true })
+        .webp({ quality: 90 }).toFile(path.join(dir, target));
+      const keep = path.join(ORIGINALS, folder);
+      await fs.mkdir(keep, { recursive: true });
+      await fs.rename(src, path.join(keep, file));
+    }
+    console.log(`  tidied ${folder}/${file} -> ${target}`);
+  }
+  return (await fs.readdir(dir)).filter((f) => IMAGE_EXT.test(f));
 }
 
 async function isFresh(out, srcStat) {
@@ -122,7 +163,7 @@ async function buildProjects() {
 
   for (const folder of folders) {
     const dir = path.join(SRC, folder);
-    const files = (await fs.readdir(dir)).filter((f) => IMAGE_EXT.test(f)).sort(byName);
+    const files = (await tidyFolder(folder, dir)).sort(byName);
     if (!files.length) {
       console.warn(`  skipped ${folder}/ (no images)`);
       continue;
@@ -134,7 +175,7 @@ async function buildProjects() {
     const images = [];
     for (const file of files) {
       const v = await processImage(path.join(dir, file), path.join(outDir, path.parse(file).name), made);
-      images.push({ file, alt: info.alt.get(file.toLowerCase()) || "", ...v });
+      images.push({ file, alt: info.alt.get(slug(file)) || "", ...v });
     }
     const toSlide = (i) => ({ src: i.full.src, w: i.full.w, h: i.full.h, thumb: i.thumb.src, card: i.card.src, alt: i.alt });
     const sizeOf = (cover) => info.size === "tall" || info.size === "short"
@@ -144,7 +185,7 @@ async function buildProjects() {
     if (info.layout === "separate") {
       // One card per image. Images named in alt: lines first, in that order.
       const listed = [...info.alt.keys()];
-      const rank = (i) => { const r = listed.indexOf(i.file.toLowerCase()); return r < 0 ? listed.length : r; };
+      const rank = (i) => { const r = listed.indexOf(slug(i.file)); return r < 0 ? listed.length : r; };
       images.sort((a, b) => rank(a) - rank(b) || byName(a.file, b.file));
       for (const i of images) {
         projects.push({

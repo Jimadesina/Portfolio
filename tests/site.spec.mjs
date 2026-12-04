@@ -178,6 +178,29 @@ test.describe("SEO and sharing", () => {
   });
 });
 
+// The repo is public: project folders may only hold web-sized WebP, never raw exports.
+// (The build tidies dropped files locally; this catches one committed without building.)
+test.describe("project images in the repo", () => {
+  test.skip(({ browserName, isMobile }) => browserName !== "chromium" || isMobile, "checked once, in desktop Chrome");
+
+  test("are web-sized WebP with tidy names", async () => {
+    const fs = await import("node:fs/promises");
+    const sharp = (await import("sharp")).default;
+    const problems = [];
+    for (const dir of await fs.readdir("images", { withFileTypes: true })) {
+      if (!dir.isDirectory() || ["profile", "ui"].includes(dir.name) || /^[._]/.test(dir.name)) continue;
+      for (const file of await fs.readdir(`images/${dir.name}`)) {
+        if (!/\.(png|jpe?g|webp|avif)$/i.test(file)) continue;
+        const { width, format } = await sharp(`images/${dir.name}/${file}`).metadata();
+        if (format !== "webp" || width > 2000 || !/^[a-z0-9-]+\.webp$/.test(file)) {
+          problems.push(`${dir.name}/${file} (${format}, ${width}px): run npm run build to tidy it`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
 test.describe("404 page", () => {
   test("an unknown address shows the styled 404 page with a way home", async ({ page }) => {
     const problems = watchForProblems(page);

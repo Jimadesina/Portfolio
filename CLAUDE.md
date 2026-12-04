@@ -80,7 +80,8 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 
 - The folder name sets the order and title, e.g. `01-banking-app/`. Images show in file-name order, and the first is the cover.
 - Optional `info.txt` with `title:`, `description:`, `size: tall|short`, `cover:`, `alt: <file> = <text>` and `layout: separate` lines.
-- Before adding any image, look at it: the repo is public, so screens with real names, emails, account numbers or client data must not go in. Add 2000 px WebP, not original exports.
+- Before adding any image, look at it: the repo is public, so screens with real names, emails, account numbers or client data must not go in.
+- The build (locally, not in CI) converts dropped images to lowercase-hyphen WebP ≤ 2000 px and moves originals to `images/_originals/` (git-ignored); `alt:` lines match by that slug, so the dropped name works. A test fails the PR if a raw export gets committed.
 - `images/profile/` and `images/ui/` are site assets, not projects. Folders starting with `.` or `_` are skipped.
 - The build writes WebP variants to `media/` (thumb 160, card 720, full 2000) and generates `projects.js`. Both are generated and git-ignored, so never edit them. `_site/` is also generated.
 - Favicons are generated from `images/profile/avatar.webp` (`buildIcons()`): `media/favicon-32.png`, `media/icon-192.png`, `media/apple-touch-icon.png` (corners filled with the avatar's green), plus `_site/favicon.ico`. Change the avatar and they follow.

@@ -49,11 +49,21 @@ cover: 03.png
   its `alt:` line. Images with an `alt:` line come first, in the order of those lines.
   `images/project-shot/` works this way.
 
+### Add a shot to Project Shot (one image, one line)
+
+1. Drop the image into `images/project-shot/`, with any name, format or size.
+2. Add one line to `images/project-shot/info.txt`, using the name you dropped:
+   `alt: Image-Checkout.png = SFx checkout screen with saved cards`
+3. Run `npm run build` (or `npm run dev`). The build turns the image into a 2000 px WebP
+   named `image-checkout.webp` and moves the original to `images/_originals/`, which git
+   ignores and never publishes.
+
 ### Keep originals out of the repo
 
-The repository is public, and everything in `images/` is in it at full size, so:
-- Add web-sized copies (WebP, about 2000 px wide), not the original exports. Keep the
-  originals on your computer.
+The repository is public, and everything in `images/` is in it at full size.
+- The build tidies images on your computer: WebP, at most 2000 px, lowercase names.
+  Build before committing; if you forget, the pull request's test fails and names the file.
+  (Uploading on github.com skips that tidy step, so add images on your computer instead.)
 - Check every screen for real names, emails, account numbers and client details first.
 
 ## Remove, rename or reorder
