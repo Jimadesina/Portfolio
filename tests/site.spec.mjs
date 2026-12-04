@@ -71,12 +71,20 @@ test.describe("home page", () => {
     expect(problems).toEqual([]);
   });
 
-  test("Book a call opens the booking dialog and closes it", async ({ page }) => {
+  test("Book a call opens the booking dialog and closes it", async ({ page, isMobile }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Book a call" }).click();
     const dialog = page.locator("dialog#booking");
     await expect(dialog).toHaveAttribute("open", "");
-    await dialog.getByRole("button", { name: "Close" }).click();
+    if (isMobile) {
+      // The phone sheet's close button sits in a fixed top bar.
+      await dialog.getByRole("button", { name: "Close" }).click();
+    } else {
+      // On desktop the panel re-centres while Cal.com's calendar loads and resizes, so the
+      // close button can keep moving for a while (CI's Linux WebKit never let it settle).
+      // Escape is the other real way to close it, and doesn't depend on the calendar.
+      await page.keyboard.press("Escape");
+    }
     await expect(dialog).not.toHaveAttribute("open", "");
   });
 

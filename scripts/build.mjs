@@ -262,7 +262,8 @@ async function securePage(file) {
     `script-src 'self' https://cdn.jsdelivr.net https://app.cal.com ${inline.join(" ")}`,
     "frame-src https://app.cal.com https://cal.com",
     "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
-    "font-src 'self'",
+    // cal.com: Cal.com's embed.js adds its own font (cal.com/cal.ttf) to the page.
+    "font-src 'self' https://cal.com",
     "img-src 'self' data: blob:",
     "connect-src 'self' https://app.cal.com",
     "object-src 'none'",
