@@ -196,23 +196,21 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   border-radius: var(--radius-avatar);
   overflow: hidden;
 }
-/* The portrait file is the finished tile without a rim (216px square, ~4x, corners
-   rounded to match the 20px radius). It fills the box as is. */
+/* Two finished tiles from the user's design, rim included (224px, 4x, 20px corners): the
+   light one's rim is #e6e9f0 and the dark one's #494b50, the same as --btn-border, so it
+   matches the other strokes. Only the one for the current theme shows. */
 .avatar img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-/* The rim is drawn here, not in the image, so it uses the same stroke token as the
-   buttons and dock and follows the theme (#e6e9f0 light, #494b50 dark). */
-.avatar::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px var(--btn-border);
-  pointer-events: none;
+.avatar__img--dark { display: none; }
+:root[data-theme="dark"] .avatar__img--light { display: none; }
+:root[data-theme="dark"] .avatar__img--dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .avatar__img--light { display: none; }
+  :root:not([data-theme="light"]) .avatar__img--dark { display: block; }
 }
 
 .profile__text {

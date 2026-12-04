@@ -104,6 +104,18 @@ test.describe("home page", () => {
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(32, 33, 34)");
   });
 
+  test("the avatar matching the theme shows (light and dark tiles)", async ({ page }) => {
+    const shown = () => page.locator(".avatar img:visible");
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/");
+    await expect(shown()).toHaveCount(1);
+    await expect(shown()).toHaveAttribute("src", /avatar-light\.webp/);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(shown()).toHaveAttribute("src", /avatar-dark\.webp/);
+    await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+    await expect(shown()).toHaveAttribute("src", /avatar-light\.webp/);
+  });
+
   test("a saved theme choice wins over the device setting", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.addInitScript(() => localStorage.setItem("theme", "light"));
@@ -207,8 +219,10 @@ test.describe("404 page", () => {
     const response = await page.goto("/work/no-such-page");
     expect(response.status()).toBe(404);
     await expect(page.locator("h1")).toHaveText("Page not found");
-    await expect(page.locator("main img")).toHaveJSProperty("complete", true);
-    expect(await page.locator("main img").evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+    const avatar = page.locator("main img:visible");
+    await expect(avatar).toHaveCount(1);
+    await expect(avatar).toHaveJSProperty("complete", true);
+    expect(await avatar.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
     await page.getByRole("link", { name: "Back to the portfolio" }).click();
     await expect(page.locator("h1")).toHaveText("Abubakri Adesina");
     // The 404 response itself is expected (browsers also log it to the console); anything else failing is not.

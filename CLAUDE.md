@@ -143,8 +143,8 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - Tablet (600–899px): 480px, so paragraph 2 breaks after "…and a".
   - Mobile: full width of the grid.
 - **Avatar:**
-  - `images/profile/avatar.webp` is a 216px tile with no rim, and a 20px radius (`--radius-avatar`).
-  - The 1px rim is a CSS stroke on `.avatar::after` using `--btn-border`, like every other stroke. Never bake a rim into the image.
+  - (User's choice, 2026-12-04) The page shows the user's own finished tiles, rim baked in: `images/profile/avatar-light.webp` (rim `#e6e9f0`) and `avatar-dark.webp` (rim `#494b50`), 224px, 20px radius (`--radius-avatar`). CSS shows the one for the current theme (`.avatar__img--light/--dark`, same selectors as the theme tokens). Don't replace them with a CSS stroke. The source PNGs were `Downloads/Image_sample_light mode.png` / `…dark mode.png`.
+  - `images/profile/avatar.webp` (no rim) stays as the source for favicons, the link-preview image and the JSON-LD `image`.
   - No hover effect: the dither was tried and removed.
 - **Grey text contrast:** light `--text-3` is `#686b72`, dark `--text-2`/`--text-3` are `#8a8d90` (about 4.8:1). The Figma values (`#7f828a`, `#74777a`) fell below WCAG AA's 4.5:1; don't restore them.
 - **Footer:** "built&nbsp;by&nbsp;Abubakri" stays together, so a wrap reads "© 2026, Designed and / built by Abubakri".

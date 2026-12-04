@@ -114,4 +114,7 @@ the email, update both the `mailto:` link and the text inside the `<span class="
 - Bio and name: in `index.html`, inside `<aside class="profile">`. The same name, title and
   description also appear in the `<head>` (title, description, `og:` link-preview tags and the
   JSON-LD block), so update those too, then run `npm run og` to redraw the preview image.
-- Avatar: `images/profile/avatar.webp`, a 216 × 216 tile with rounded corners and no rim, shown at 56px. The rim is a CSS stroke that follows the theme. To change it, ask Claude to convert a new export.
+- Avatar on the page: `images/profile/avatar-light.webp` and `avatar-dark.webp`, 224 × 224 tiles
+  with their rim included, shown at 56px; the page picks the one for the current theme.
+- Favicons and the link-preview picture come from `images/profile/avatar.webp` (no rim).
+  To change any of them, ask Claude to convert a new export.
