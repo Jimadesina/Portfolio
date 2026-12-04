@@ -952,13 +952,14 @@
       else if (drawnTheme !== calTheme()) drawCal();   // the theme changed since it was drawn
     }
 
+    var phoneSheet = window.matchMedia("(max-width: 599px)");
     function close() {
       if (!dialog.open || dialog.classList.contains("is-closing")) return;
       dialog.classList.add("is-closing");
       closeTimer = setTimeout(function () {
         dialog.classList.remove("is-closing");
         dialog.close();                    // focus returns to "Book a call"
-      }, reduceMotion.matches ? 120 : 160);
+      }, reduceMotion.matches ? 120 : phoneSheet.matches ? 280 : 160);   // as the CSS exit
     }
 
     // Warm up the connection when the pointer or focus reaches the button.

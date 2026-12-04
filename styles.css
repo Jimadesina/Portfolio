@@ -844,9 +844,13 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
     width: 100%;
     max-height: none;
     border-radius: 16px 16px 0 0;
-    animation-name: sheet-in;
+    /* Slides up from the bottom edge and settles softly (an iOS-sheet curve), then slides
+       back down a little quicker. The backdrop fades with it. (User, 2026-12-05.) */
+    animation: sheet-in 460ms var(--ease-sheet);
   }
-  .booking.is-closing .booking__card { animation-name: sheet-out; }
+  .booking.is-closing .booking__card { animation: sheet-out 280ms var(--ease-sheet-out) forwards; }
+  .booking[open]::backdrop { animation-duration: 460ms; }
+  .booking.is-closing::backdrop { animation-duration: 280ms; }
   .booking__head { padding: 12px var(--lb-pad) 8px; }
   .booking__title { font-size: 14px; }
   .booking__close .lb__tip { display: none; }
@@ -858,6 +862,10 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 }
 @keyframes sheet-in  { from { transform: translateY(100%); } }
 @keyframes sheet-out { to   { transform: translateY(100%); } }
+.booking {
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);       /* fast start, long gentle settle */
+  --ease-sheet-out: cubic-bezier(0.4, 0, 0.9, 0.6);   /* eases away, no snap at the end */
+}
 
 @media (prefers-reduced-motion: reduce) {
   .booking__card,
@@ -1067,6 +1075,13 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   scrollbar-width: none;
 }
 .lb__thumbs::-webkit-scrollbar { display: none; }
+/* The strip's ends fade into the card (user, 2026-12-05): a soft gradient slightly covers
+   the first and last thumbnails, and anything scrolled past the edge. */
+.lb__thumbs {
+  --lb-fade: 20px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--lb-fade), #000 calc(100% - var(--lb-fade)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--lb-fade), #000 calc(100% - var(--lb-fade)), transparent);
+}
 .lb__counter {
   grid-column: 3;
   justify-self: end;
