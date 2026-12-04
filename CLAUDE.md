@@ -118,7 +118,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - Booking modal (part 6):
     - "Book a call" opens a native `<dialog>` (`#booking` in `index.html`). Cal.com's loader snippet loads `embed.js` from app.cal.com on the first click only, then `Cal.ns.booking("inline")` renders `jadeadesign/30min` into `#booking-cal`.
     - The calendar frame's origin must be `https://cal.com`, not app.cal.com: from app.cal.com the times and avatar never loaded.
-    - The calendar follows the site theme (`calTheme()`, user, 2026-12-04), taken at its first opening. Cal.com ignores a live theme change, and redrawing it (`inline` again) after a switch painted the frame black, so it keeps that theme until reload. Never set `color-scheme` on the modal: Cal.com's `embed.js` copies the page body's colour scheme into its frame every 50ms, and a mismatch makes the browser paint the frame opaque.
+    - The calendar follows the site theme (`calTheme()`, user, 2026-12-04), and so does Cal.com's logo under it. If the theme changed since it was drawn, opening the modal mounts a fresh frame in a new namespace (`drawCal()`, `booking-<theme>-<n>`). Redrawing in the same namespace (`inline` again) painted the frame black, so never do that. Never set `color-scheme` on the modal: Cal.com's `embed.js` copies the page body's colour scheme into its frame every 50ms, and a mismatch makes the browser paint the frame opaque.
     - `is-ready` is set on Cal.com's `linkReady` event. If not ready after 20s, it shows a link to open Cal.com instead.
     - Ctrl/Cmd/middle-click, or no JavaScript, keeps the plain link in a new tab.
     - Escape, the close button and a click outside the card (phones too) all animate it out; focus returns to the button.
@@ -140,8 +140,9 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - Header: the shot's title and close (no avatar), 16px apart plus 8px padding on the title. Hyphenated words ("sign-in") never split across lines (`setTitle` wraps them in `.nowrap`). The title is left-aligned on every screen and wraps to at most two lines (then an ellipsis); two lines fit inside the close button's height, so the image never shifts. Middle: the image at its natural aspect ratio, with arrows on each side. Footer: thumbnail strip centred, counter "2 / 5" on the right.
   - Each card is one shot, and the lightbox steps through all of them in project order. It doesn't loop, so there's no arrow at either end.
   - Close and the arrows are the dock's pills: a 50px ring (`--pill-bg` fill, 1px `--pill-border`) around the 40px icon area. Hover has no fill: it only lifts (`--btn-lift`, the "Book a call" shadow) and darkens the icon. Each has a dock-style tooltip 8px beside it, facing the image: "Close" and "Next" to the left, "Previous" to the right. Phones: 40px ring, 32px circle.
-  - Thumbnails all carry the 1px `--pill-border` stroke; the active one is full opacity, the rest 35% (50% was too close on pale screens; user, 2026-12-05).
+  - Thumbnails have no stroke (user, 2026-12-05); the active one is full opacity, the rest 35% (50% was too close on pale screens).
   - Phones: a full-width sheet from the bottom (32px below the top, edge to edge; user, 2026-12-04), title left, close on the right, counter above the strip. No arrows on phones or touch screens: swipe or use the strip.
+- **Theme:** every visit starts on System (follows the device; user, 2026-12-05). A dock choice lasts until reload and is not saved; the old `theme` localStorage key is cleared on load.
 - **Grid cards** use a hand cursor (`cursor: pointer`), not the zoom magnifier (user, 2026-12-04).
 - **Corner radius:** `--radius-card` is 12px (grid cards and lightbox images; user, 2026-12-04: 16 → 8 → 12).
 - **Grid cards** (user's reference image, 2026-12-04):

@@ -1096,16 +1096,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   object-fit: cover;
   pointer-events: none;
 }
-/* Every thumbnail has the site's 1px pill stroke, drawn above the image; the active one
-   is simply at full strength. */
-.lb__thumb::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px var(--pill-border);
-  pointer-events: none;
-}
+/* No stroke (user, 2026-12-05): the active one is simply at full strength. */
 .lb__thumb.is-active { opacity: 1; }
 .lb__thumb:active { transform: scale(0.96); }
 .lb__thumb:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }

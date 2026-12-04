@@ -132,11 +132,12 @@ test.describe("home page", () => {
     await expect(shown()).toHaveAttribute("src", /avatar-light\.webp/);
   });
 
-  test("a saved theme choice wins over the device setting", async ({ page }) => {
+  test("every visit starts on System: an old saved choice is ignored", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.addInitScript(() => localStorage.setItem("theme", "light"));
     await page.goto("/");
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(240, 242, 251)");
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(32, 33, 34)");
+    await expect(page.locator('[data-theme-value="system"]')).toHaveAttribute("aria-pressed", "true");
   });
 });
 

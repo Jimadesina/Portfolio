@@ -394,22 +394,14 @@
     }
   });
 
-  function storedTheme() {
-    try {
-      var t = localStorage.getItem("theme");
-      return t === "dark" || t === "light" ? t : "system";
-    } catch (e) {
-      return "system";
-    }
-  }
+  // Every visit starts on System, following the device (user, 2026-12-05). A choice from the
+  // dock lasts until the page is reloaded; it isn't saved. Earlier versions saved it, so
+  // that old key is cleared.
+  try { localStorage.removeItem("theme"); } catch (e) { /* private mode: ignore */ }
 
   function applyTheme(theme) {
     if (theme === "system") delete root.dataset.theme;
     else root.dataset.theme = theme;
-    try {
-      if (theme === "system") localStorage.removeItem("theme");
-      else localStorage.setItem("theme", theme);
-    } catch (e) { /* private mode: ignore */ }
     themeButtons.forEach(function (b) {
       var current = b.dataset.themeValue === theme;
       b.classList.toggle("is-current", current);
@@ -485,7 +477,7 @@
     renderDock();
   });
 
-  applyTheme(storedTheme());
+  applyTheme("system");
   applyDock(dockTarget()); // first paint: no morph
 
   /* ------------------------------------------------------------------------
@@ -870,15 +862,36 @@
       if (t === "dark" || t === "light") return t;
       return darkSystem.matches ? "dark" : "light";
     }
+    // Each theme gets its own Cal.com namespace and frame. Redrawing a frame in the same
+    // namespace after a theme switch painted it black, so a switch mounts a fresh one instead
+    // (the old frame is removed). drawnTheme is the theme of the frame on screen.
+    var drawnTheme = null;
+    var mounts = 0;
     function drawCal() {
-      var cal = window.Cal.ns[NS];
       var theme = calTheme();
+      var ns = NS + "-" + theme + "-" + (++mounts);
+      drawnTheme = theme;
+      dialog.classList.remove("is-ready");
+      document.getElementById("booking-cal").replaceChildren();
+      window.Cal("init", ns, { origin: CAL_ORIGIN });
+      var cal = window.Cal.ns[ns];
       cal("inline", {
         elementOrSelector: "#booking-cal",
         calLink: CAL_LINK,
         config: { layout: "month_view", theme: theme }
       });
       cal("ui", { theme: theme, layout: "month_view", hideEventTypeDetails: false });
+      cal("on", {
+        action: "linkReady",
+        callback: function () {
+          if (ns !== NS + "-" + drawnTheme + "-" + mounts) return;   // an older frame
+          clearTimeout(failTimer);
+          dialog.classList.add("is-ready");
+        }
+      });
+      cal("on", { action: "linkFailed", callback: showFallback });
+      clearTimeout(failTimer);
+      failTimer = setTimeout(showFallback, 20000);   // generous: a cold Cal.com load can take ~8s
     }
 
     function showFallback() {
@@ -926,18 +939,7 @@
         };
       })(window, CAL_SCRIPT, "init");
 
-      window.Cal("init", NS, { origin: CAL_ORIGIN });
-      var cal = window.Cal.ns[NS];
       drawCal();
-      cal("on", {
-        action: "linkReady",
-        callback: function () {
-          clearTimeout(failTimer);
-          dialog.classList.add("is-ready");
-        }
-      });
-      cal("on", { action: "linkFailed", callback: showFallback });
-      failTimer = setTimeout(showFallback, 20000);   // generous: a cold Cal.com load can take ~8s
     }
 
     function open(e) {
@@ -947,6 +949,7 @@
       dialog.classList.remove("is-closing");
       if (!dialog.open) dialog.showModal();
       if (!loaded) loadCal();
+      else if (drawnTheme !== calTheme()) drawCal();   // the theme changed since it was drawn
     }
 
     function close() {
