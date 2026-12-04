@@ -758,6 +758,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 .booking__title {
   flex: 1;
   min-width: 0;
+  padding-right: 8px;                    /* as .lb__title: 24px in all before close */
   margin: 0;
   font-size: 15px;
   line-height: 20px;
@@ -829,13 +830,14 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   .booking { --lb-gap: 24px; }
 }
 
-/* Phones: the lightbox's bottom sheet. Title left, close right, the calendar full width. */
+/* Phones: the lightbox's bottom sheet, edge to edge (user, 2026-12-04). Title left, close
+   right; the calendar sits inside like the lightbox image, 16px from the sides. */
 @media (max-width: 599px) {
   .booking {
     --lb-pad: 16px;
     --lb-btn: 40px;
     --lb-btn-inner: 32px;
-    padding: calc(32px + env(safe-area-inset-top)) 10px 0;
+    padding: calc(32px + env(safe-area-inset-top)) 0 0;
   }
   .booking[open] { align-items: stretch; }
   .booking__card {
@@ -851,10 +853,8 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   .booking__panel,
   .booking:not(.is-ready) .booking__panel {
     flex: 1 1 auto;
-    margin: 0;
-    border-radius: 0;
   }
-  .booking__foot { padding: 12px var(--lb-pad) calc(16px + env(safe-area-inset-bottom)); }
+  .booking__foot { padding: 12px var(--lb-pad) calc(20px + env(safe-area-inset-bottom)); }
 }
 @keyframes sheet-in  { from { transform: translateY(100%); } }
 @keyframes sheet-out { to   { transform: translateY(100%); } }
@@ -1125,11 +1125,13 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   .lb__next { display: none; }
 }
 
-/* Phones: a sheet from the bottom, title centred, close on the right, counter above the strip. */
+/* Phones: a sheet from the bottom, edge to edge (user, 2026-12-04); title left, close on the
+   right, counter above the strip. */
 @media (max-width: 599px) {
   .lb { --lb-pad: 16px; --lb-thumb: 48px; --lb-btn: 40px; --lb-btn-inner: 32px; }
   .lb__panel {
-    inset: calc(32px + env(safe-area-inset-top)) 10px 0;
+    inset: calc(32px + env(safe-area-inset-top)) 0 0;
+    max-width: none;
     max-height: none;
     border-radius: var(--lb-radius) var(--lb-radius) 0 0;
   }

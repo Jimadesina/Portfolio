@@ -141,7 +141,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - Each card is one shot, and the lightbox steps through all of them in project order. It doesn't loop, so there's no arrow at either end.
   - Close and the arrows are the dock's pills: a 50px ring (`--pill-bg` fill, 1px `--pill-border`) around the 40px icon area. Hover has no fill: it only lifts (`--btn-lift`, the "Book a call" shadow) and darkens the icon. Each has a dock-style tooltip 8px beside it, facing the image: "Close" and "Next" to the left, "Previous" to the right. Phones: 40px ring, 32px circle.
   - Thumbnails all carry the 1px `--pill-border` stroke; the active one is full opacity, the rest 50%.
-  - Phones: a sheet from the bottom (32px below the top), title left, close on the right, counter above the strip. No arrows on phones or touch screens: swipe or use the strip.
+  - Phones: a full-width sheet from the bottom (32px below the top, edge to edge; user, 2026-12-04), title left, close on the right, counter above the strip. No arrows on phones or touch screens: swipe or use the strip.
 - **Grid cards** use a hand cursor (`cursor: pointer`), not the zoom magnifier (user, 2026-12-04).
 - **Corner radius:** `--radius-card` is 12px (grid cards and lightbox images; user, 2026-12-04: 16 → 8 → 12).
 - **Grid cards** (user's reference image, 2026-12-04):
@@ -162,4 +162,4 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - Header: title "Book a call" and the same dock-style close pill (`.lb__btn`, lift on hover, "Close" tooltip), 16px apart.
   - The calendar sits inside like the lightbox image, in a `--radius-card` panel. Footer: "Open in a new tab", right-aligned.
   - The calendar follows the site's theme; its panel takes the page colour. No visible scrollbar (`scrollbar-width: none`); on desktop the card fits the calendar, and on short screens it still scrolls.
-  - Phones: the lightbox's bottom sheet (32px from the top), calendar full width.
+  - Phones: the lightbox's full-width bottom sheet (32px from the top); the calendar panel keeps 16px sides and 12px corners, like the lightbox image.
