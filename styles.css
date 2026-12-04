@@ -1070,8 +1070,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   display: flex;
   gap: 8px;
   max-width: min(640px, 60vw);
-  padding: 3px 3px 10px;                 /* room for the active thumbnail's shadow */
-  margin-bottom: -7px;                   /* without moving the strip */
+  padding: 3px;                          /* room for the focus ring */
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -1101,8 +1100,10 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   border: 0;
   border-radius: 12px;
   overflow: hidden;
-  background: var(--card);
-  opacity: 0.35;                         /* the rest fade back so the shot on screen stands out, pale or not (user, 2026-12-05) */
+  /* The dark-mode look in both themes (user, 2026-12-05): each thumbnail sits on the dark
+     page colour and only its image fades, so the rest read as dim grey tiles and the shot
+     on screen as a bright one, whatever the theme or the screen's colours. */
+  background: #202122;
   cursor: pointer;
   transition: opacity 200ms ease, transform var(--dur-press) var(--ease-arrive);
 }
@@ -1112,24 +1113,17 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   height: 100%;
   object-fit: cover;
   transform: scale(1.3);                 /* closer in, past the shot's margin, so each shows real screen content */
+  opacity: 0.35;
+  transition: opacity 200ms ease;
   pointer-events: none;
 }
-/* No stroke (user, 2026-12-05). The active one is at full strength and lifts off the card
-   with the buttons' soft shadow, so it reads as clearly as a colourful shot does, even
-   when its screen is pale. The rest stay faded at 35%. */
-.lb__thumb.is-active {
-  opacity: 1;
-  box-shadow: 0 1px 2px rgba(28, 29, 31, 0.1), 0 2px 8px rgba(28, 29, 31, 0.14);
-}
-:root[data-theme="dark"] .lb__thumb.is-active { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.45); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .lb__thumb.is-active { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.45); }
-}
+/* No stroke (user, 2026-12-05). The active one is at full strength. */
+.lb__thumb.is-active img { opacity: 1; }
 .lb__thumb:active { transform: scale(0.96); }
 .lb__thumb:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 @media (hover: hover) and (pointer: fine) {
-  .lb__thumb:hover { opacity: 0.8; }
-  .lb__thumb.is-active:hover { opacity: 1; }
+  .lb__thumb:hover img { opacity: 0.6; }
+  .lb__thumb.is-active:hover img { opacity: 1; }
 }
 
 /* Tablet: the card closer to the edges. */
