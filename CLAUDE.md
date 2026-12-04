@@ -112,8 +112,8 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
     - One sequence of every shot in project order (`shots`), so the arrows, counter and strip run across the whole grid.
     - `open` loads and decodes the full image first, then flies it from its grid card (`cardMorph`: scale plus `clip-path` crop, with the radius divided by the scale so corners stay `--radius-card`).
     - `close` flies back into the card of the shot on screen.
-    - `go` is one continuous slide: the outgoing image (a copy, `ghost`) and the incoming one move together and cross-fade (about 420ms, strong ease-out; travel about a third of the stage). The new image is decoded first. Arrows, keys, thumbnails and swipes all use it. Presses made mid-change are queued (`show`/`step`/`settle`), so none are lost.
-    - Touch swipe follows the finger 1:1. Past 60px or a flick (> 0.4px/ms) changes shot, and the slide carries on from the finger's offset (`go(to, dx)`). Otherwise it settles back, with a quarter-strength pull at either end.
+    - `go` swaps instantly, as in Mobbin's viewer (user, 2026-12-04), once the new image is decoded. Arrows, keys, thumbnails and swipes all use it. Presses made mid-change are queued (`show`/`step`/`settle`), so none are lost.
+    - Touch swipe follows the finger 1:1. Past 60px or a flick (> 0.4px/ms) changes shot (instantly); otherwise it settles back, with a quarter-strength pull at either end.
     - `.lb__img` is created by the script (no `src` in the HTML), and `.page` is inert while it's open.
   - Booking modal (part 6):
     - "Book a call" opens a native `<dialog>` (`#booking` in `index.html`). Cal.com's loader snippet loads `embed.js` from app.cal.com on the first click only, then `Cal.ns.booking("inline")` renders `jadeadesign/30min` into `#booking-cal`.
@@ -121,7 +121,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
     - The calendar is always light (`CAL_THEME`), and `.booking` pins the light tokens. Never set `color-scheme` on the modal: Cal.com's `embed.js` copies the page body's colour scheme into its frame every 50ms, and a mismatch makes the browser paint the frame opaque (black under the calendar in dark mode).
     - `is-ready` is set on Cal.com's `linkReady` event. If not ready after 20s, it shows a link to open Cal.com instead.
     - Ctrl/Cmd/middle-click, or no JavaScript, keeps the plain link in a new tab.
-    - Escape, the close button and a backdrop click all animate it out; focus returns to the button.
+    - Escape, the close button and a click outside the card (phones too) all animate it out; focus returns to the button.
     - Real-browser test (headless Chrome's virtual time stalls the Cal.com frame): puppeteer-core with the installed Chrome, against `npm run build:site` served on 127.0.0.1.
 - `styles.css`: the lightbox section is at the end (`.lb`, `.lb__*`; tokens `--lb-*` on `.lb`). Just above it, `.lb-icon` / `.lb-tooltip` are the booking modal's close-button parts.
 - `dev/agentation.js`: Agentation annotation toolbar for local feedback, talking to the agentation-mcp server at http://localhost:4747. It isn't deployed.
@@ -137,7 +137,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 - **Lightbox** (user's choice, 2026-12-04; after Mobbin's viewer, Navan screen; replaced PhotoSwipe, which felt jumpy and blurry):
   - A modal card on the booking modal's backdrop (black 72%, 8px blur, fixed; only its opacity animates).
   - The card has the page's own colour in both themes: `--bg` fill, no stroke (user, 2026-12-04). Radius 16px (`--lb-radius`), 32px from the window (24px on tablets).
-  - Header: the shot's title and close (no avatar). The title is left-aligned on every screen and wraps to at most two lines (then an ellipsis); two lines fit inside the close button's height, so the image never shifts. Middle: the image at its natural aspect ratio, with arrows on each side. Footer: thumbnail strip centred, counter "2 / 5" on the right.
+  - Header: the shot's title and close (no avatar), 16px apart. The title is left-aligned on every screen and wraps to at most two lines (then an ellipsis); two lines fit inside the close button's height, so the image never shifts. Middle: the image at its natural aspect ratio, with arrows on each side. Footer: thumbnail strip centred, counter "2 / 5" on the right.
   - Each card is one shot, and the lightbox steps through all of them in project order. It doesn't loop, so there's no arrow at either end.
   - Close and the arrows are the dock's pills: a 50px ring (`--pill-bg` fill, 1px `--pill-border`) around the 40px icon area. Hover has no fill: it only lifts (`--btn-lift`, the "Book a call" shadow) and darkens the icon. Each has a dock-style tooltip 8px beside it, facing the image: "Close" and "Next" to the left, "Previous" to the right. Phones: 40px ring, 32px circle.
   - Thumbnails all carry the 1px `--pill-border` stroke; the active one is full opacity, the rest 50%.
@@ -156,10 +156,9 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - No hover effect: the dither was tried and removed.
 - **Grey text contrast:** light `--text-3` is `#686b72`, dark `--text-2`/`--text-3` are `#8a8d90` (about 4.8:1). The Figma values (`#7f828a`, `#74777a`) fell below WCAG AA's 4.5:1; don't restore them.
 - **Footer:** "built&nbsp;by&nbsp;Abubakri" stays together, so a wrap reads "© 2026, Designed and / built by Abubakri".
-- **Booking modal** keeps the old lightbox's chrome (the new lightbox shares only its backdrop):
-  - a dark blurred backdrop;
-  - a dark pill close button (X turns white, "Close" tooltip), 40px from the top right;
-  - 24px of clear space above the calendar panel;
-  - no title, with "Open in a new tab" under the panel.
-  - The calendar panel is light in both themes. It hugs the calendar's height, and is centred vertically on screen (bottom padding = top padding minus the "Open in a new tab" row).
-  - Mobile is a full-screen light sheet with a top bar. Its 40px close button looks like the dock's pills (white fill, `--pill-border` stroke) in both themes.
+- **Booking modal** follows the lightbox's rules (user, 2026-12-04):
+  - A card in the page colour (`--bg`), no stroke, 16px corners, 32px from the window (24px on tablets), on the lightbox's backdrop. It hugs the calendar's height.
+  - Header: title "Book a call" and the same dock-style close pill (`.lb__btn`, lift on hover, "Close" tooltip), 16px apart.
+  - The calendar sits inside like the lightbox image, in a `--radius-card` panel. Footer: "Open in a new tab", right-aligned.
+  - The calendar and its panel stay light in both themes (only `.booking__panel` pins the light tokens).
+  - Phones: the lightbox's bottom sheet (32px from the top), calendar full width.

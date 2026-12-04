@@ -691,57 +691,19 @@
       img.animate([m.open, m.card], opts).onfinish = finish;
     }
 
-    // Changing shot: one continuous slide. The outgoing image (a copy in `ghost`) and the
-    // incoming one move together and cross-fade, so there's no stop between them. The new
-    // image is decoded first (neighbours are usually warm already), so nothing stalls mid-way.
-    // A swipe hands over its finger offset (fromDx) and the slide carries on from there.
-    var ghost = document.createElement("img");
-    ghost.className = "lb__img lb__img--ghost";
-    ghost.alt = "";
-    ghost.setAttribute("aria-hidden", "true");
-    lb.insertBefore(ghost, img);
-
-    function go(to, fromDx) {
+    // Changing shot: instant, as in Mobbin's viewer. The new image is decoded first (the
+    // neighbours are usually warm already), so the swap never shows a blank or half image.
+    function go(to) {
       if (busy || index < 0 || to < 0 || to >= shots.length || to === index) return;
       busy = true;
-      var dir = to > index ? 1 : -1;
       var shot = shots[to];
-      var oldFrame = frameFor(shots[index].item);
-      var offset = fromDx || 0;
       within(ready(shot.item.src), 400).then(function () {
-        var motion = animationsAllowed();
-        // The outgoing image becomes the ghost, exactly where it is now.
-        ghost.src = img.currentSrc || img.src;
-        ghost.style.width = oldFrame.w + "px";
-        ghost.style.height = oldFrame.h + "px";
-        ghost.style.display = "block";
-
         index = to;
         img.src = shot.item.src;
         img.alt = shot.title;
         update(true);                        // title first: it can change the header's height
-        var f = frameFor(shot.item);
-        place(f);
-
-        // Travel: about a third of the stage, so the move reads as "next" without crossing
-        // the whole screen. Duration shrinks with whatever the finger already covered.
-        var travel = motion ? Math.min(stage.clientWidth * 0.35, 360) : 0;
-        var remaining = travel ? Math.max(0.35, 1 - Math.abs(offset) / travel) : 1;
-        var opts = { duration: motion ? Math.round(420 * remaining) : 160, easing: EASE_ARRIVE, fill: "forwards" };
-        var out = ghost.animate([
-          { transform: "translate(" + (oldFrame.x + offset) + "px," + oldFrame.y + "px)", opacity: 1 },
-          { transform: "translate(" + (oldFrame.x - dir * travel) + "px," + oldFrame.y + "px)", opacity: 0 }
-        ], opts);
-        var startX = f.x + dir * travel + (offset && travel ? offset : 0);
-        img.animate([
-          { transform: "translate(" + startX + "px," + f.y + "px)", opacity: 0 },
-          { transform: "translate(" + f.x + "px," + f.y + "px)", opacity: 1 }
-        ], { duration: opts.duration, easing: EASE_ARRIVE }).onfinish = function () {
-          out.cancel();
-          ghost.style.display = "none";
-          ghost.removeAttribute("src");
-          settle();
-        };
+        place(frameFor(shot.item));
+        settle();
       });
     }
 
@@ -805,9 +767,9 @@
       }
     });
 
-    // Swipe (touch and pen): the image follows the finger 1:1. On release it changes shot if
-    // dragged past 60px or flicked (fast enough), carrying on from where the finger left it;
-    // otherwise it settles back. At either end it moves a quarter as far, so the end is felt.
+    // Swipe (touch and pen): the image follows the finger 1:1. On release it changes shot
+    // (instantly, like the arrows) if dragged past 60px or flicked; otherwise it settles back.
+    // At either end it moves a quarter as far, so the end is felt.
     (function swipe() {
       var startX = 0, startY = 0, dx = 0, id = null, base = null, horizontal = null;
       var lastX = 0, lastT = 0, velocity = 0;
@@ -839,7 +801,7 @@
         var flick = Math.abs(velocity) > 0.4 && Math.abs(dx) > 16;
         var dirn = dx < 0 ? 1 : -1;
         var to = (Math.abs(dx) > 60 || flick) ? index + dirn : index;
-        if (to !== index && to >= 0 && to < shots.length) { place(base); go(to, dx); return; }
+        if (to !== index && to >= 0 && to < shots.length) { place(base); go(to); return; }
         var from = img.style.transform;
         place(base);
         img.animate([{ transform: from }, { transform: img.style.transform }], { duration: 300, easing: EASE_ARRIVE });
@@ -981,9 +943,8 @@
     closeBtn.addEventListener("click", close);
     // Escape: animate out instead of the dialog's instant close.
     dialog.addEventListener("cancel", function (e) { e.preventDefault(); close(); });
-    // Desktop: a click on the dark space around the panel lands on the <dialog> itself.
-    // Phones: that space is the sheet's own top bar, so it doesn't close.
-    var sheet = window.matchMedia("(max-width: 599px)");
-    dialog.addEventListener("click", function (e) { if (e.target === dialog && !sheet.matches) close(); });
+    // A click on the dark space around the card lands on the <dialog> itself (on phones,
+    // the strip above the sheet), and closes it, as in the lightbox.
+    dialog.addEventListener("click", function (e) { if (e.target === dialog) close(); });
   })();
 })();

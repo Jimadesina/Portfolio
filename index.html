@@ -200,20 +200,25 @@
   </div>
 
   <!-- Booking modal: Cal.com's calendar, embedded when "Book a call" is first clicked. -->
-  <dialog class="booking" id="booking" aria-label="Book a call">
-    <!-- Dark pill close button: grey X that turns white, "Close" tooltip. -->
-    <button class="booking__close" type="button" aria-label="Close" autofocus>
-      <span class="lb-icon lb-icon--close">
-        <img src="images/ui/close.svg" width="12" height="12" alt="">
-        <img class="lb-icon__hover" src="images/ui/close-hover.svg" width="12" height="12" alt="">
-      </span>
-      <span class="lb-tooltip" aria-hidden="true">Close</span>
-    </button>
-    <div class="booking__panel">
-      <p class="booking__status" role="status">Loading the calendar…</p>
-      <div class="booking__cal" id="booking-cal"></div>
+  <dialog class="booking" id="booking" aria-labelledby="booking-title">
+    <!-- Same rules as the lightbox: a card in the page colour, title and dock-style close
+         in the header, the calendar inside, "Open in a new tab" in the footer. -->
+    <div class="booking__card">
+      <div class="booking__head">
+        <p class="booking__title" id="booking-title">Book a call</p>
+        <button class="lb__btn booking__close" type="button" aria-label="Close" autofocus>
+          <span class="lb__btn-icon"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+          <span class="lb__tip" aria-hidden="true">Close</span>
+        </button>
+      </div>
+      <div class="booking__panel">
+        <p class="booking__status" role="status">Loading the calendar…</p>
+        <div class="booking__cal" id="booking-cal"></div>
+      </div>
+      <div class="booking__foot">
+        <a class="booking__newtab" href="https://cal.com/jadeadesign/30min" target="_blank" rel="noopener">Open in a new tab</a>
+      </div>
     </div>
-    <a class="booking__newtab" href="https://cal.com/jadeadesign/30min" target="_blank" rel="noopener">Open in a new tab</a>
   </dialog>
 
   <script src="projects.js" defer></script>

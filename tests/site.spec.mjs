@@ -74,7 +74,7 @@ test.describe("home page", () => {
     await page.locator("#grid .card").first().click();
     const lightbox = page.locator("#lightbox");
     await expect(lightbox).toBeVisible();
-    await expect.poll(() => page.locator(".lb__img:not(.lb__img--ghost)").evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+    await expect.poll(() => page.locator(".lb__img").evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
     // Close sits in the card's header on every screen size.
     await closeLightbox(page, () => lightbox.getByRole("button", { name: "Close" }).click());
     await expect(page.locator("#grid .card").first()).toBeFocused();
