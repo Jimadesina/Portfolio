@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lightbox draft</title>
+<!-- Draft only: not deployed (scripts/build.mjs doesn't copy dev/). Open via npm run dev →
+     http://localhost:3000/dev/lightbox-draft -->
+<link rel="stylesheet" href="../styles.css">
+<style>
+  body { padding: 40px 40px 200px; }
+  .d-note { max-width: 520px; font-size: 14px; line-height: 1.5; color: var(--text-2); margin: 0 0 24px; }
+  .d-note b { color: var(--text); font-weight: 500; }
+  .d-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .d-card {
+    position: relative; display: block; padding: 0; border: 0; cursor: zoom-in;
+    aspect-ratio: 16 / 10; border-radius: var(--radius-card); overflow: hidden; background: var(--card);
+    transition: transform var(--dur-press) var(--ease-arrive);
+  }
+  .d-card:active { transform: scale(0.96); }
+  .d-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .d-card.is-flying { visibility: hidden; }
+  .d-card__badge {
+    position: absolute; left: 12px; bottom: 12px; padding: 4px 10px; border-radius: 99px;
+    background: rgba(0,0,0,.6); color: #fff; font: 500 12px/1.4 Geist, sans-serif;
+  }
+  .d-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* ---- Lightbox: a card on a dimmed page (Mobbin's viewer, Navan screen) ----------
+     The card uses the site's own panel tokens, so it follows the theme:
+     light #ffffff with a #e6e9f0 stroke, dark #3c3d3e with a #494b50 stroke. */
+  .lb {
+    --lb-btn: 40px; --lb-thumb: 56px; --lb-pad: 24px; --lb-gap: 32px;
+    position: fixed; inset: 0; z-index: 100; display: none;
+    font-family: Geist, ui-sans-serif, system-ui, sans-serif; color: var(--text);
+  }
+  .lb.is-open { display: block; }
+  /* Same backdrop as the booking modal. The blur is fixed; only its opacity animates. */
+  .lb__backdrop {
+    position: absolute; inset: 0; background: rgba(0, 0, 0, 0.72);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
+
+  .lb__panel {
+    position: absolute; inset: var(--lb-gap); margin: auto; max-width: 1600px; max-height: 1000px;
+    display: grid; grid-template-rows: auto 1fr auto;
+    background: var(--pill-bg); box-shadow: inset 0 0 0 1px var(--pill-border);
+    border-radius: 24px; overflow: hidden;
+  }
+
+  .lb__head {
+    display: flex; align-items: center; gap: 12px; padding: 20px var(--lb-pad) 12px;
+    min-width: 0;
+  }
+  .lb__avatar { width: 32px; height: 32px; border-radius: 8px; flex: none; }
+  .lb__title {
+    flex: 1; min-width: 0; margin: 0; font-size: 15px; line-height: 20px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Buttons: the dock's pill style (fill, stroke, icon colours) in both themes. */
+  .lb__btn {
+    position: relative; flex: none; width: var(--lb-btn); height: var(--lb-btn); border: 0; padding: 0;
+    border-radius: 99px; display: grid; place-items: center; cursor: pointer;
+    color: var(--icon); background: var(--pill-bg); box-shadow: inset 0 0 0 1px var(--pill-border);
+    transition: transform var(--dur-press) var(--ease-arrive), color 150ms ease, background-color 150ms ease;
+  }
+  .lb__btn:active { transform: scale(0.96); }
+  .lb__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .lb__btn[hidden] { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .lb__btn:hover { color: var(--icon-active); background: var(--icon-hover-bg); }
+  }
+  /* "Close" tooltip, the site's tooltip tokens; 250ms delay like the dock. */
+  .lb__tip {
+    position: absolute; top: calc(100% + 8px); right: 0; padding: 4px 8px; border-radius: 8px;
+    font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none;
+    background: var(--tooltip-bg); color: var(--tooltip-text); box-shadow: inset 0 0 0 1px var(--tooltip-border);
+    opacity: 0; transform: translateY(-2px); transition: opacity var(--dur-tooltip) ease, transform var(--dur-tooltip) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .lb__close:hover .lb__tip { opacity: 1; transform: none; transition-delay: 250ms; }
+  }
+  .lb__close:focus-visible .lb__tip { opacity: 1; transform: none; }
+
+  .lb__stage { position: relative; min-height: 0; }
+  .lb__prev, .lb__next { position: absolute; top: 50%; margin-top: calc(var(--lb-btn) / -2); }
+  .lb__prev { left: var(--lb-pad); }
+  .lb__next { right: var(--lb-pad); }
+
+  /* The image lives above the card, so it can fly from the grid card into place. */
+  .lb__img {
+    position: absolute; left: 0; top: 0; display: block; max-width: none;
+    border-radius: 16px; transform-origin: 0 0; will-change: transform;
+    user-select: none; -webkit-user-drag: none; touch-action: pan-y;
+  }
+
+  .lb__foot {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+    padding: 16px var(--lb-pad) 20px;
+  }
+  .lb__thumbs {
+    grid-column: 2; display: flex; gap: 8px; max-width: min(640px, 60vw); overflow-x: auto; padding: 3px;
+    scrollbar-width: none; scroll-behavior: smooth;
+  }
+  .lb__thumbs::-webkit-scrollbar { display: none; }
+  .lb__counter {
+    grid-column: 3; justify-self: end; font-size: 13px; line-height: 20px; color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .lb__thumb {
+    flex: none; width: var(--lb-thumb); height: var(--lb-thumb); padding: 0; border: 0; cursor: pointer;
+    border-radius: 12px; overflow: hidden; background: var(--card); opacity: .5;
+    box-shadow: inset 0 0 0 1px var(--pill-border);
+    transition: opacity 200ms ease, transform var(--dur-press) var(--ease-arrive);
+  }
+  .lb__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .lb__thumb.is-active { opacity: 1; outline: 2px solid var(--text); outline-offset: 1px; }
+  .lb__thumb:active { transform: scale(0.96); }
+  @media (hover: hover) and (pointer: fine) { .lb__thumb:hover { opacity: .8; } }
+  .lb__thumb:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .lb.is-single .lb__foot { visibility: hidden; }
+
+  /* Phones: a sheet from the bottom, title centred, close on the right, no arrows (swipe
+     or the strip), counter above the strip. */
+  @media (max-width: 599px) {
+    body { padding: 16px 16px 200px; }
+    .lb { --lb-pad: 16px; --lb-thumb: 48px; }
+    .lb__panel {
+      inset: calc(32px + env(safe-area-inset-top)) 10px 0; max-height: none;
+      border-radius: 24px 24px 0 0;
+    }
+    .lb__head { padding: 14px var(--lb-pad) 8px; justify-content: center; position: relative; }
+    .lb__title { flex: 0 1 auto; max-width: calc(100% - 2 * (var(--lb-btn) + 12px)); text-align: center; }
+    .lb__avatar { width: 28px; height: 28px; }
+    .lb__close { position: absolute; right: var(--lb-pad); top: 10px; }
+    .lb__tip { display: none; }
+    .lb__prev, .lb__next { display: none; }
+    .lb__foot {
+      grid-template-columns: 1fr; justify-items: center; gap: 10px;
+      padding: 12px var(--lb-pad) calc(20px + env(safe-area-inset-bottom));
+    }
+    .lb__counter { grid-column: 1; grid-row: 1; justify-self: center; }
+    .lb__thumbs { grid-column: 1; grid-row: 2; max-width: 100%; }
+    .lb.is-open ~ .d-panel { display: none; }
+  }
+
+  /* ---- Draft options panel (not part of the design) --------------------------- */
+  .d-panel {
+    position: fixed; left: 16px; bottom: 16px; z-index: 200; padding: 12px 14px; border-radius: 14px;
+    background: var(--pill-bg); box-shadow: inset 0 0 0 1px var(--pill-border), var(--btn-lift);
+    font: 13px/1.4 Geist, sans-serif; color: var(--text); display: grid; gap: 8px; min-width: 200px;
+  }
+  .d-panel b { font-weight: 500; }
+  .d-panel label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .d-panel select { font: inherit; }
+</style>
+</head>
+<body>
+  <p class="d-note">
+    <b>Lightbox draft v2: a card, like Mobbin's viewer.</b> Click any shot. The last card puts every SFx screen into
+    one project so you can try the arrows (← →), counter and strip. Esc, the X or a click outside the card closes it.
+    Switch the page theme in the panel at the bottom left.
+  </p>
+  <div class="d-grid" id="grid"></div>
+
+  <div class="lb" id="lb" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+    <div class="lb__backdrop"></div>
+    <div class="lb__panel">
+      <div class="lb__head">
+        <img class="lb__avatar" src="../images/profile/avatar.webp" alt="" width="32" height="32">
+        <h2 class="lb__title" id="lb-title"></h2>
+        <button class="lb__btn lb__close" type="button" aria-label="Close">
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="lb__tip" aria-hidden="true">Close</span>
+        </button>
+      </div>
+      <div class="lb__stage">
+        <button class="lb__btn lb__prev" type="button" aria-label="Previous image">
+          <svg width="7" height="12" viewBox="0 0 7 12" aria-hidden="true"><path d="M6 1L1 6l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="lb__btn lb__next" type="button" aria-label="Next image">
+          <svg width="7" height="12" viewBox="0 0 7 12" aria-hidden="true"><path d="M1 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="lb__foot">
+        <div class="lb__thumbs" role="group" aria-label="Project images"></div>
+        <div class="lb__counter" aria-live="polite"></div>
+      </div>
+    </div>
+    <img class="lb__img" alt="" draggable="false">
+  </div>
+
+  <div class="d-panel" aria-label="Draft options">
+    <b>Draft options</b>
+    <label>Page theme
+      <select id="opt-theme"><option value="light">Light</option><option value="dark">Dark</option></select>
+    </label>
+    <label>Speed
+      <select id="opt-speed"><option value="240">Fast 240ms</option><option value="320" selected>Normal 320ms</option><option value="450">Slow 450ms</option></select>
+    </label>
+  </div>
+
+  <script src="../projects.js"></script>
+  <script>
+  (function () {
+    var EASE_ARRIVE = "cubic-bezier(0.23, 1, 0.32, 1)";
+    var reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    var phone = matchMedia("(max-width: 599px)");
+    var dur = 320;
+
+    function fix(src) { return "../" + src; }
+
+    // Projects from the build, plus one demo that groups every shot into a single project.
+    var projects = (window.projects || []).filter(function (p) { return p.images && p.images.length; });
+    var all = [];
+    projects.forEach(function (p) { all = all.concat(p.images); });
+    if (all.length > 1) {
+      projects.push({ title: "SFx Business", cover: projects[0].cover, images: all });
+    }
+
+    var grid = document.getElementById("grid");
+    projects.forEach(function (p) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "d-card";
+      b.setAttribute("aria-label", "Open " + p.title);
+      b.innerHTML = '<img alt="" src="' + fix(p.cover.src) + '">' +
+        (p.images.length > 1 ? '<span class="d-card__badge">' + p.images.length + ' images</span>' : "");
+      b.addEventListener("click", function () { open(p, b); });
+      grid.appendChild(b);
+    });
+
+    // ---- Lightbox ------------------------------------------------------------
+    var lb = document.getElementById("lb");
+    var backdrop = lb.querySelector(".lb__backdrop");
+    var panel = lb.querySelector(".lb__panel");
+    var stage = lb.querySelector(".lb__stage");
+    var img = lb.querySelector(".lb__img");
+    var title = lb.querySelector(".lb__title");
+    var counter = lb.querySelector(".lb__counter");
+    var thumbs = lb.querySelector(".lb__thumbs");
+    var btnClose = lb.querySelector(".lb__close");
+    var btnPrev = lb.querySelector(".lb__prev");
+    var btnNext = lb.querySelector(".lb__next");
+
+    var state = null;   // { project, card, index }
+    var busy = false;
+
+    // Where the image sits inside the card's stage: natural aspect ratio, as big as fits,
+    // clear of the arrows on desktop. Measured from layout (no transforms at rest).
+    function frameFor(item) {
+      var r = stage.getBoundingClientRect();
+      var multi = state.project.images.length > 1;
+      var side = phone.matches ? 16 : (multi ? 24 + 40 + 24 : 24);   // inset + arrow + gap
+      var aw = r.width - side * 2, ah = r.height - 8;
+      var s = Math.min(aw / item.w, ah / item.h, 1);
+      var w = Math.round(item.w * s), h = Math.round(item.h * s);
+      return { x: Math.round(r.left + (r.width - w) / 2), y: Math.round(r.top + (r.height - h) / 2), w: w, h: h };
+    }
+
+    function place(f) {
+      img.style.width = f.w + "px";
+      img.style.height = f.h + "px";
+      img.style.transform = "translate(" + f.x + "px," + f.y + "px)";
+    }
+
+    // Load and decode before any motion, so the image is sharp from the first frame.
+    function ready(src) {
+      var i = new Image();
+      i.src = src;
+      return (i.decode ? i.decode() : new Promise(function (r) { i.onload = r; })).catch(function () {});
+    }
+    function within(p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(r, ms); })]); }
+
+    // FLIP from the grid card: scale the final-size image down to cover the card and clip it
+    // to the card's crop. The clip radius is divided by the scale, so the corners stay 16px
+    // on screen for the whole flight.
+    function cardMorph(cardRect, f) {
+      var s = Math.max(cardRect.width / f.w, cardRect.height / f.h);
+      var ix = (f.w - cardRect.width / s) / 2, iy = (f.h - cardRect.height / s) / 2;
+      return {
+        from: {
+          transform: "translate(" + (cardRect.left - ix * s) + "px," + (cardRect.top - iy * s) + "px) scale(" + s + ")",
+          clipPath: "inset(" + iy + "px " + ix + "px round " + (16 / s) + "px)"
+        },
+        to: {
+          transform: "translate(" + f.x + "px," + f.y + "px) scale(1)",
+          clipPath: "inset(0px 0px round 16px)"
+        }
+      };
+    }
+
+    // The card rises in: desktop a small lift and fade, phones a sheet from the bottom.
+    function panelFrames() {
+      return phone.matches
+        ? [{ transform: "translateY(100%)" }, { transform: "none" }]
+        : [{ transform: "translateY(12px) scale(0.98)", opacity: 0 }, { transform: "none", opacity: 1 }];
+    }
+
+    function open(project, card) {
+      if (busy || state) return;
+      busy = true;
+      var item = project.images[0];
+      var src = fix(item.src);
+      within(ready(src), 250).then(function () {
+        state = { project: project, card: card, index: 0 };
+        lb.classList.toggle("is-single", project.images.length < 2);
+        title.textContent = project.title;
+        buildThumbs();
+        img.src = src;
+        img.alt = item.alt || project.title;
+        lb.classList.add("is-open");
+        document.documentElement.style.overflow = "hidden";
+        update(false);
+        var f = frameFor(item);   // measured before any animation starts
+        place(f);
+        var r = card.getBoundingClientRect();
+        card.classList.add("is-flying");
+
+        var done = function () { busy = false; btnClose.focus({ preventScroll: true }); };
+        if (reduce.matches) {
+          [backdrop, panel, img].forEach(function (el) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 }); });
+          setTimeout(done, 160);
+          return;
+        }
+        backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur, easing: "ease" });
+        panel.animate(panelFrames(), { duration: dur, easing: EASE_ARRIVE });
+        var m = cardMorph(r, f);
+        img.animate([m.from, m.to], { duration: dur, easing: EASE_ARRIVE }).onfinish = done;
+      });
+    }
+
+    function close() {
+      if (busy || !state) return;
+      busy = true;
+      var card = state.card;
+      var f = frameFor(state.project.images[state.index]);
+      var t = Math.round(dur * 0.75);   // leaving is quicker than arriving
+      var finish = function () {
+        lb.classList.remove("is-open");
+        [backdrop, panel, img].forEach(function (el) {
+          el.getAnimations().forEach(function (a) { a.cancel(); });   // drop held last frames
+        });
+        card.classList.remove("is-flying");
+        document.documentElement.style.overflow = "";
+        img.removeAttribute("src");
+        state = null;
+        busy = false;
+        card.focus({ preventScroll: true });
+      };
+      var opts = { duration: reduce.matches ? 120 : t, easing: EASE_ARRIVE, fill: "forwards" };
+      backdrop.animate([{ opacity: 1 }, { opacity: 0 }], opts);
+      var r = card.getBoundingClientRect();
+      var onScreen = r.bottom > 0 && r.top < innerHeight;
+      if (reduce.matches || !onScreen) {
+        panel.animate([{ opacity: 1 }, { opacity: 0 }], opts);
+        img.animate([{ opacity: 1 }, { opacity: 0 }], opts).onfinish = finish;
+        return;
+      }
+      panel.animate(panelFrames().reverse(), opts);
+      var m = cardMorph(r, f);
+      img.animate([m.to, m.from], opts).onfinish = finish;
+    }
+
+    // Changing image: the old one slides out a little and fades, the new one slides in.
+    function go(to) {
+      if (busy || !state) return;
+      var n = state.project.images.length;
+      if (to < 0 || to >= n || to === state.index) return;
+      busy = true;
+      var dir = to > state.index ? 1 : -1;
+      var item = state.project.images[to];
+      var src = fix(item.src);
+      var fOld = frameFor(state.project.images[state.index]);
+      var shift = 24;
+      var out = img.animate([
+        { transform: "translate(" + fOld.x + "px," + fOld.y + "px)", opacity: 1 },
+        { transform: "translate(" + (fOld.x - dir * shift) + "px," + fOld.y + "px)", opacity: 0 }
+      ], { duration: reduce.matches ? 80 : 140, easing: "ease-in", fill: "forwards" });
+      Promise.all([out.finished, within(ready(src), 400)]).then(function () {
+        state.index = to;
+        img.src = src;
+        img.alt = item.alt || state.project.title;
+        var f = frameFor(item);
+        place(f);
+        out.cancel();
+        update(true);
+        img.animate([
+          { transform: "translate(" + (f.x + dir * shift) + "px," + f.y + "px)", opacity: 0 },
+          { transform: "translate(" + f.x + "px," + f.y + "px)", opacity: 1 }
+        ], { duration: reduce.matches ? 80 : 220, easing: EASE_ARRIVE }).onfinish = function () { busy = false; };
+        var next = state.project.images[to + dir];
+        if (next) ready(fix(next.src));
+      });
+    }
+
+    function buildThumbs() {
+      thumbs.innerHTML = "";
+      var imgs = state.project.images;
+      imgs.forEach(function (it, i) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "lb__thumb";
+        b.setAttribute("aria-label", "Show image " + (i + 1) + " of " + imgs.length);
+        b.innerHTML = '<img alt="" src="' + fix(it.thumb || it.card || it.src) + '">';
+        b.addEventListener("click", function () { go(i); });
+        thumbs.appendChild(b);
+      });
+      if (imgs[1]) ready(fix(imgs[1].src));
+    }
+
+    function update(smooth) {
+      var n = state.project.images.length, i = state.index;
+      counter.textContent = (i + 1) + " / " + n;
+      btnPrev.hidden = n < 2 || i === 0;      // no arrow at either end: it doesn't loop
+      btnNext.hidden = n < 2 || i === n - 1;
+      var buttons = thumbs.children;
+      for (var k = 0; k < buttons.length; k++) {
+        buttons[k].classList.toggle("is-active", k === i);
+        if (k === i) buttons[k].setAttribute("aria-current", "true"); else buttons[k].removeAttribute("aria-current");
+      }
+      var active = buttons[i];
+      if (active && thumbs.clientWidth) {
+        var maxLeft = Math.max(0, thumbs.scrollWidth - thumbs.clientWidth);
+        var left = Math.min(maxLeft, Math.max(0, active.offsetLeft - (thumbs.clientWidth - active.offsetWidth) / 2));
+        thumbs.scrollTo({ left: left, behavior: smooth && !reduce.matches ? "smooth" : "auto" });
+      }
+    }
+
+    btnClose.addEventListener("click", close);
+    btnPrev.addEventListener("click", function () { go(state.index - 1); });
+    btnNext.addEventListener("click", function () { go(state.index + 1); });
+    backdrop.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) {
+      if (!state) return;
+      if (e.key === "Escape") close();
+      else if (e.key === "ArrowRight") go(state.index + 1);
+      else if (e.key === "ArrowLeft") go(state.index - 1);
+      else if (e.key === "Tab") {
+        var f = Array.prototype.filter.call(lb.querySelectorAll("button"), function (b) { return b.offsetParent; });
+        if (!f.length) return;
+        var first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+
+    // Swipe: the image follows the finger 1:1, then changes image or springs back.
+    (function swipe() {
+      var startX = 0, startY = 0, dx = 0, id = null, base = null, horizontal = null;
+      img.addEventListener("pointerdown", function (e) {
+        if (busy || !state || e.pointerType === "mouse" || state.project.images.length < 2) return;
+        id = e.pointerId; startX = e.clientX; startY = e.clientY; dx = 0; horizontal = null;
+        base = frameFor(state.project.images[state.index]);
+      });
+      img.addEventListener("pointermove", function (e) {
+        if (e.pointerId !== id) return;
+        dx = e.clientX - startX;
+        if (horizontal === null && (Math.abs(dx) > 6 || Math.abs(e.clientY - startY) > 6)) {
+          horizontal = Math.abs(dx) > Math.abs(e.clientY - startY);
+          if (horizontal) img.setPointerCapture(id); else { id = null; return; }
+        }
+        if (!horizontal) return;
+        var n = state.project.images.length;
+        var atEdge = (dx > 0 && state.index === 0) || (dx < 0 && state.index === n - 1);
+        img.style.transform = "translate(" + (base.x + (atEdge ? dx * 0.25 : dx)) + "px," + base.y + "px)";
+      });
+      function end(e) {
+        if (e.pointerId !== id) return;
+        id = null;
+        if (!horizontal) return;
+        var n = state.project.images.length;
+        var to = dx < -60 ? state.index + 1 : dx > 60 ? state.index - 1 : state.index;
+        if (to !== state.index && to >= 0 && to < n) { place(base); go(to); return; }
+        var from = img.style.transform;
+        place(base);
+        img.animate([{ transform: from }, { transform: img.style.transform }], { duration: 240, easing: EASE_ARRIVE });
+      }
+      img.addEventListener("pointerup", end);
+      img.addEventListener("pointercancel", end);
+    })();
+
+    addEventListener("resize", function () {
+      if (state && !busy) { place(frameFor(state.project.images[state.index])); update(false); }
+    });
+
+    // ---- Draft options -------------------------------------------------------
+    function bind(id, fn) { var el = document.getElementById(id); el.addEventListener("change", function () { fn(el); }); fn(el); }
+    bind("opt-theme", function (el) { document.documentElement.dataset.theme = el.value; });
+    bind("opt-speed", function (el) { dur = +el.value; });
+  })();
+  </script>
+</body>
+</html>
