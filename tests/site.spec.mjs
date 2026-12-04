@@ -45,6 +45,16 @@ test.describe("home page", () => {
     expect(problems).toEqual([]);
   });
 
+  test("every card image has alt text, and only the first cards load eagerly", async ({ page }) => {
+    await page.goto("/");
+    const imgs = await page.locator("#grid .card img").evaluateAll((els) =>
+      els.map((img) => ({ alt: img.alt, loading: img.loading })));
+    expect(imgs.length).toBeGreaterThan(0);
+    for (const img of imgs) expect(img.alt.length, "alt text").toBeGreaterThan(5);
+    // Columns reorder the cards in the page, so count rather than check positions.
+    expect(imgs.filter((img) => img.loading !== "lazy").length).toBe(Math.min(3, imgs.length));
+  });
+
   test("the self-hosted font is used", async ({ page }) => {
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);

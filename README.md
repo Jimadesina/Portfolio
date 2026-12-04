@@ -43,6 +43,18 @@ cover: 03.png
 - `description`: shown to screen readers with the gallery
 - `size`: `tall` or `short`, instead of the cover's shape deciding
 - `cover`: which image is on the card, instead of the first
+- `alt: 02.png = Checkout screen with saved cards`: one line per image, the text screen
+  readers announce for it (default: "Banking App, image 2 of 5")
+- `layout: separate`: every image becomes its own card that opens just that image, named by
+  its `alt:` line. Images with an `alt:` line come first, in the order of those lines.
+  `images/project-shot/` works this way.
+
+### Keep originals out of the repo
+
+The repository is public, and everything in `images/` is in it at full size, so:
+- Add web-sized copies (WebP, about 2000 px wide), not the original exports. Keep the
+  originals on your computer.
+- Check every screen for real names, emails, account numbers and client details first.
 
 ## Remove, rename or reorder
 

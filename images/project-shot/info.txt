@@ -1,0 +1,8 @@
+layout: separate
+alt: sfx-dashboard.webp = SFx Business dashboard with portfolio value chart and recent activity
+alt: sfx-account.webp = SFx Business accounts overview with currency wallets
+alt: sfx-pay-with-crypto.webp = SFx payment screen for paying with stablecoin by QR code
+alt: sfx-pay-with-bank.webp = SFx payment screen for paying by bank transfer
+alt: sfx-business-address.webp = SFx Business onboarding step for operating and legal address
+alt: sfx-team-members.webp = SFx Business settings listing team members and roles
+alt: sfx-sessions.webp = SFx Business settings listing active sign-in sessions

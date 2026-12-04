@@ -31,34 +31,13 @@ Steps:
 4. [x] (2026-12-03) Certificate issued for jadeadesign.com and www.jadeadesign.com, and HTTPS enforced. It only came through after the domain was removed and re-added on Pages; it had sat for over an hour with no certificate. Command: `gh api -X PUT repos/Jimadesina/Portfolio/pages -F https_enforced=true`.
 5. [x] (2026-12-03) Domain verified on GitHub (TXT `_github-pages-challenge-Jimadesina` at Spaceship; keep that record, since removing it un-verifies the domain). Verify the domain on the GitHub account (Settings → Pages → Add a domain → TXT record at Spaceship) to prevent takeover.
 
-## Current progress (updated 2026-12-03, after the restart)
-
-| Area | Status |
-|---|---|
-| Custom domain jadeadesign.com | ✅ DNS at Spaceship points to GitHub Pages; **domain verified** on GitHub (TXT `_github-pages-challenge-Jimadesina`, keep it) |
-| HTTPS | ✅ Certificate issued for apex + www, **Enforce HTTPS on**; http and www redirect to https://jadeadesign.com |
-| Security hardening | ✅ PR #3 merged and deployed: the live page has the CSP, 3 `integrity=` hashes and `?v=` links; a headless browser check shows 7 cards and no console errors |
-| Repo settings | ✅ `main` protected (PR required, no force-push or delete, admins included); only GitHub-made and verified actions; Dependabot alerts and security fixes on; secret scanning and push protection on |
-| Local machine | ✅ `npm run dev` and Agentation (4747) both bind 127.0.0.1; firewall Public rule for Node.js off; git email is the GitHub noreply address; PR #3 commits rewritten to it |
-| Spaceship API key | ✅ Local key file overwritten and deleted (verified never in git, GitHub or logs). ✅ Key revoked in Spaceship (user confirmed). Future DNS changes need a new key |
-
 ## Remaining tasks
 
-For the user:
-1. [x] Merge PR #3 (merged 2026-12-03).
-2. [x] (user confirmed 2026-12-03) Revoke the Spaceship API key in Spaceship → API Manager. HTTPS works and the domain is verified, so the key is no longer needed; the local file is already deleted.
-3. [x] (closed by the user 2026-12-03) Two-factor login on GitHub and Spaceship. The user will turn it on later themselves, so don't raise it again unless asked.
-4. [x] Restart Claude Code (done; 4747 now on 127.0.0.1), so the Agentation server (port 4747) binds 127.0.0.1. Before the restart it listened on all interfaces; check with `netstat -ano | grep :4747`.
-5. [x] (user confirmed 2026-12-03; the public profile shows no email) GitHub → Settings → Emails: tick "Keep my email private" and "Block command line pushes that expose my email".
-
-For Claude, after the above:
-6. [x] (done 2026-12-03) After PR #3 merges: confirm the deploy succeeded and that the live page has the CSP, `integrity=` and `?v=` links. Then delete the local tag `backup/staging-before-email-rewrite` and fast-forward `staging` to `main`.
-7. [x] After the restart: confirm port 4747 listens on 127.0.0.1 only (confirmed).
-8. [x] Dependabot PR #4 (actions: checkout v7.0.1, setup-node v7.1.0, upload-pages-artifact v5.0.0, deploy-pages v5.0.1). Tested on its branch first (build passed; deploy refused by the environment rule, as expected). Merged 2026-12-03, and the main deploy succeeded on the new versions. To test future workflow changes the same way, run `gh workflow run deploy.yml --ref <branch>`.
+Tasks 1–8 (security hardening, key revocation, repo settings, Dependabot PR #4) were done on 2026-12-03; see git history.
 
 Site content (waiting on the user):
 9. [x] (2026-12-03) Contact links. Email `mailto:abubakriadesina@gmail.com` (link and tooltip). X https://x.com/jadea_design, Instagram https://www.instagram.com/jadeadesign/, LinkedIn https://www.linkedin.com/in/jadeadesign/ (new tab, `rel="noopener"`); Book a call opens the Cal.com modal (see Code map).
-10. [ ] Replace the placeholder project folders `images/01-project-one` … `07-project-seven` with real work. Give each an `info.txt` `description:` (it is the screen-reader text for the gallery).
+10. [ ] Real work. (2026-12-04) Placeholders removed; `images/project-shot/` holds SFx Business screens as WebP at 2000 px (`layout: separate`, one card each, `alt:` lines set order and alt text). The PNG originals stay outside the repo (the user's Downloads). Two screens are held back until the user re-exports them with fake details: `sfx-team-members` (shows personal Gmail addresses) and `sfx-pay-with-bank` (shows an account number and sort code). Their `alt:` lines are already in `info.txt`; adding them is just dropping in the WebP files.
 11. [ ] Animated project covers: postponed, waiting on the project list and delivery choice.
 
 Standards audit (2026-12-04; DevOps, QA, cross-device, SEO). Done in code (PR from `staging`):
@@ -77,6 +56,7 @@ For the user (accounts Claude can't set up):
 ## Security (reviewed 2026-12-03)
 
 The repo is **public**, so never commit secrets, personal emails or machine paths.
+- **Two-factor login** on GitHub and Spaceship: the user will turn it on themselves, so don't raise it unless asked.
 - **Dev servers listen on 127.0.0.1 only:** `serve -l tcp://127.0.0.1:3000`, and Agentation runs with `--host 127.0.0.1`. Don't widen them; the Windows "allow Node.js" firewall rule is on the Public profile.
 - **CDN files:** PhotoSwipe tags in `index.html` carry `integrity` hashes. If you change the version, recompute them (`curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A`).
 - **Deployed page:** `scripts/build.mjs` `securePage()` removes the `<!-- Dev only -->` … `<!-- end dev only -->` block. It also adds a CSP meta tag to `index.html` and `404.html`: scripts from self, jsDelivr and `https://app.cal.com` (Cal.com's `embed.js`); frames from `https://cal.com` and `https://app.cal.com`; inline scripts by hash computed at build time; fonts from self (`fonts/`, no Google Fonts) and `https://cal.com` (embed.js adds `cal.ttf`). A new external origin must be added there or the browser blocks it.
@@ -91,6 +71,7 @@ The repo is **public**, so never commit secrets, personal emails or machine path
 
 - Work on `staging`; the user reviews through a PR to `main` and merges it themselves. Never push straight to `main`.
 - Leave `.claude/` and `skills-lock.json` untracked.
+- To test a workflow change before merging, run `gh workflow run deploy.yml --ref <branch>` (the build runs; the deploy is refused by the environment rule, as expected).
 - GitHub CLI: `C:\Program Files\GitHub CLI\gh.exe` (logged in as Jimadesina). If plain `gh` isn't on PATH, use the full path; in Git Bash it's `"/c/Program Files/GitHub CLI/gh.exe"`.
 
 ## Adding work (no code)
@@ -98,7 +79,8 @@ The repo is **public**, so never commit secrets, personal emails or machine path
 Each folder in `images/` is one project. `scripts/build.mjs` documents this in full.
 
 - The folder name sets the order and title, e.g. `01-banking-app/`. Images show in file-name order, and the first is the cover.
-- Optional `info.txt` with `title:`, `description:`, `size: tall|short` and `cover:` lines.
+- Optional `info.txt` with `title:`, `description:`, `size: tall|short`, `cover:`, `alt: <file> = <text>` and `layout: separate` lines.
+- Before adding any image, look at it: the repo is public, so screens with real names, emails, account numbers or client data must not go in. Add 2000 px WebP, not original exports.
 - `images/profile/` and `images/ui/` are site assets, not projects. Folders starting with `.` or `_` are skipped.
 - The build writes WebP variants to `media/` (thumb 160, card 720, full 2000) and generates `projects.js`. Both are generated and git-ignored, so never edit them. `_site/` is also generated.
 - Favicons are generated from `images/profile/avatar.webp` (`buildIcons()`): `media/favicon-32.png`, `media/icon-192.png`, `media/apple-touch-icon.png` (corners filled with the avatar's green), plus `_site/favicon.ico`. Change the avatar and they follow.

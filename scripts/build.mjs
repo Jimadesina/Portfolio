@@ -16,6 +16,12 @@
     description: Mobile banking redesign
     size: tall | short            (default: from the cover's shape; portrait -> tall, landscape -> short)
     cover: 03.png                 (default: the first image)
+    alt: 02.png = Checkout screen with saved cards
+                                  (one line per image: its alt text for screen readers;
+                                   default: "<title>, image 2 of 5")
+    layout: separate              every image becomes its own card that opens just that image,
+                                  titled by its alt text; images with an alt: line come first,
+                                  in the order of those lines, then the rest by file name
 
   What it makes (both are generated, never edit them, both are git-ignored):
     media/<project>/<image>-thumb.webp   160px wide   lightbox thumbnail strip
@@ -58,12 +64,19 @@ function titleFromFolder(name) {
 }
 
 async function readInfo(dir) {
-  const info = {};
+  const info = { alt: new Map() };    // alt: file name -> alt text, in the order written
   try {
     const text = await fs.readFile(path.join(dir, "info.txt"), "utf8");
     for (const line of text.split(/\r?\n/)) {
       const m = line.match(/^\s*(\w+)\s*:\s*(.*?)\s*$/);
-      if (m) info[m[1].toLowerCase()] = m[2];
+      if (!m) continue;
+      const key = m[1].toLowerCase();
+      if (key === "alt") {
+        const a = m[2].match(/^(.+?)\s*=\s*(.+)$/);
+        if (a) info.alt.set(a[1].toLowerCase(), a[2]);
+      } else {
+        info[key] = m[2];
+      }
     }
   } catch { /* no info.txt: defaults */ }
   return info;
@@ -121,20 +134,39 @@ async function buildProjects() {
     const images = [];
     for (const file of files) {
       const v = await processImage(path.join(dir, file), path.join(outDir, path.parse(file).name), made);
-      images.push({ file, ...v });
+      images.push({ file, alt: info.alt.get(file.toLowerCase()) || "", ...v });
     }
-
-    const cover = images.find((i) => i.file === info.cover) || images[0];
-    const size = info.size === "tall" || info.size === "short"
+    const toSlide = (i) => ({ src: i.full.src, w: i.full.w, h: i.full.h, thumb: i.thumb.src, card: i.card.src, alt: i.alt });
+    const sizeOf = (cover) => info.size === "tall" || info.size === "short"
       ? info.size
       : (cover.full.w > cover.full.h * 1.05 ? "short" : "tall");
 
+    if (info.layout === "separate") {
+      // One card per image. Images named in alt: lines first, in that order.
+      const listed = [...info.alt.keys()];
+      const rank = (i) => { const r = listed.indexOf(i.file.toLowerCase()); return r < 0 ? listed.length : r; };
+      images.sort((a, b) => rank(a) - rank(b) || byName(a.file, b.file));
+      for (const i of images) {
+        projects.push({
+          title: i.alt || titleFromFolder(path.parse(i.file).name),
+          description: "",
+          size: sizeOf(i),
+          cover: { ...i.card, alt: i.alt },
+          images: [toSlide(i)]
+        });
+      }
+      console.log(`  ${folder}/  ${images.length} separate card${images.length === 1 ? "" : "s"}`);
+      continue;
+    }
+
+    const cover = images.find((i) => i.file === info.cover) || images[0];
+    const size = sizeOf(cover);
     projects.push({
       title: info.title || titleFromFolder(folder),
       description: info.description || "",
       size,
-      cover: cover.card,
-      images: images.map((i) => ({ src: i.full.src, w: i.full.w, h: i.full.h, thumb: i.thumb.src, card: i.card.src }))
+      cover: { ...cover.card, alt: cover.alt },
+      images: images.map(toSlide)
     });
     console.log(`  ${folder}/  ${images.length} image${images.length === 1 ? "" : "s"}, ${size}`);
   }
