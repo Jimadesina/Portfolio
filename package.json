@@ -3,10 +3,18 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:site": "node scripts/build.mjs --site",
-    "dev": "npm run build && npx -y serve -l tcp://127.0.0.1:3000 ."
+    "dev": "npm run build && npx -y serve -l tcp://127.0.0.1:3000 .",
+    "og": "node scripts/og-image.mjs",
+    "test": "playwright test",
+    "lint:html": "html-validate _site/index.html _site/404.html",
+    "lighthouse": "lhci autorun"
   },
   "devDependencies": {
+    "@lhci/cli": "0.16.1",
+    "@playwright/test": "1.65.2",
     "agentation": "^3.1.2",
+    "esbuild": "0.28.2",
+    "html-validate": "11.25.0",
     "sharp": "^0.35.6"
   }
 }

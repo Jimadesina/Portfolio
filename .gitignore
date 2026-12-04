@@ -12,3 +12,8 @@ node_modules/
 projects.js
 media/
 _site/
+
+# Test output (npm test, npm run lighthouse)
+playwright-report/
+test-results/
+.lighthouseci/

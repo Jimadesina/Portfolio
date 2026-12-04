@@ -23,6 +23,19 @@
     return !reduceMotion.matches && typeof Element.prototype.animate === "function";
   }
 
+  // PhotoSwipe's stylesheet: added here rather than in <head>, so it never delays the first
+  // paint. It goes in before styles.css, so the lightbox overrides in styles.css still win.
+  // It has long finished loading by the time anyone opens a project.
+  (function loadLightboxCss() {
+    var link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.css";
+    link.integrity = "sha384-IfxC36XL/toUyJ939C73PcgMuRzAZuIzZxE38drsmO5p6jD7ei+Zx/1oA/0l8ysE";
+    link.crossOrigin = "anonymous";
+    var own = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
+    document.head.insertBefore(link, own);
+  })();
+
   /* ------------------------------------------------------------------------
      1. Project data
      ------------------------------------------------------------------------ */
@@ -47,7 +60,11 @@
      2. Cards + masonry grid
      ------------------------------------------------------------------------ */
 
-  var cards = projects.map(function (p) {
+  // The first cards are on screen at load (the largest paint), so they load straight away
+  // and first in line; the rest wait until they near the viewport.
+  var EAGER_CARDS = 3;
+
+  var cards = projects.map(function (p, i) {
     var card = document.createElement("a");
     card.className = "card" + (p.size === "short" ? " card--short" : "");
     card.href = p.images[0].src;
@@ -58,8 +75,13 @@
     img.src = p.cover.src;
     if (p.cover.w) { img.width = p.cover.w; img.height = p.cover.h; }
     img.alt = "";
-    img.loading = "lazy";
-    img.decoding = "async";
+    if (i < EAGER_CARDS) {
+      img.loading = "eager";
+      img.setAttribute("fetchpriority", "high");
+    } else {
+      img.loading = "lazy";
+      img.decoding = "async";
+    }
     card.appendChild(img);
 
     card.addEventListener("click", function (e) {
@@ -505,7 +527,11 @@
     return '<span class="lb-icon"><img src="' + src + '" width="' + w + '" height="' + h + '" alt=""></span>';
   }
 
-  if (window.PhotoSwipeLightbox && window.PhotoSwipe) {
+  // PhotoSwipe's scripts come after this one in index.html, so the grid draws without waiting
+  // for the CDN. All deferred scripts have run by DOMContentLoaded, so set the lightbox up then.
+  // A card clicked before that just opens its image (see the card click handler).
+  document.addEventListener("DOMContentLoaded", function initLightbox() {
+    if (!(window.PhotoSwipeLightbox && window.PhotoSwipe)) return;
     lightbox = new window.PhotoSwipeLightbox({
       pswpModule: window.PhotoSwipe,
       showHideAnimationType: "zoom",
@@ -516,9 +542,9 @@
       zoom: false,
       // Close: grey X, white X on hover (Figma 306:31268), and a "Close" tooltip (306:31273).
       closeSVG:
-        '<span class="lb-icon">' +
-          '<img src="images/ui/close.svg" width="11.625" height="11.625" alt="">' +
-          '<img class="lb-icon__hover" src="images/ui/close-hover.svg" width="11.625" height="11.625" alt="">' +
+        '<span class="lb-icon lb-icon--close">' +
+          '<img src="images/ui/close.svg" width="12" height="12" alt="">' +
+          '<img class="lb-icon__hover" src="images/ui/close-hover.svg" width="12" height="12" alt="">' +
         '</span>' +
         '<span class="lb-tooltip" aria-hidden="true">Close</span>',
       arrowPrevSVG: lightboxIcon("images/ui/arrow-left.svg", 5.62504, 10.1251),
@@ -642,7 +668,7 @@
     });
 
     lightbox.init();
-  }
+  });
 
   function openProject(project, card) {
     if (opening || !lightbox || lightbox.pswp) return;

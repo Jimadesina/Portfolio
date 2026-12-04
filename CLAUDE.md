@@ -58,18 +58,32 @@ For Claude, after the above:
 
 Site content (waiting on the user):
 9. [x] (2026-12-03) Contact links. Email `mailto:abubakriadesina@gmail.com` (link and tooltip). X https://x.com/jadea_design, Instagram https://www.instagram.com/jadeadesign/, LinkedIn https://www.linkedin.com/in/jadeadesign/ (new tab, `rel="noopener"`); Book a call opens the Cal.com modal (see Code map).
-10. [ ] Replace the placeholder project folders `images/01-project-one` … `07-project-seven` with real work.
+10. [ ] Replace the placeholder project folders `images/01-project-one` … `07-project-seven` with real work. Give each an `info.txt` `description:` (it is the screen-reader text for the gallery).
 11. [ ] Animated project covers: postponed, waiting on the project list and delivery choice.
+
+Standards audit (2026-12-04; DevOps, QA, cross-device, SEO). Done in code (PR from `staging`):
+12. [x] Performance: self-hosted Geist, PhotoSwipe CSS/JS off the critical path, first cover preloaded, first 3 cards eager, CSS/JS minified. Lighthouse (local, mobile): 63 → 100, LCP 5.3 s → 1.5 s.
+13. [x] SEO: canonical, Open Graph and Twitter tags, `og-image.png`, JSON-LD ProfilePage/Person, `robots.txt`, `sitemap.xml`, theme-color.
+14. [x] QA: grey text contrast meets WCAG AA in both themes; custom `404.html`; valid HTML; Playwright tests on 7 browser/device setups; Lighthouse CI; `test.yml` on every PR.
+
+For the user (accounts Claude can't set up):
+15. [ ] Google Search Console and Bing Webmaster Tools: verify jadeadesign.com (DNS TXT at Spaceship), submit `https://jadeadesign.com/sitemap.xml`.
+16. [ ] Uptime monitoring (UptimeRobot or Better Stack, free): watch https://jadeadesign.com.
+17. [ ] Spaceship: auto-renew on for jadeadesign.com.
+18. [ ] Optional analytics (Cloudflare Web Analytics or GoatCounter). Its script origin must be added to the CSP in `securePage()`.
+19. [ ] Test on real devices once: iPhone Safari, an Android phone, Safari on a Mac.
+20. [x] (2026-12-04) The "test" check (`test.yml`) is required on `main`; other protection settings unchanged.
 
 ## Security (reviewed 2026-12-03)
 
 The repo is **public**, so never commit secrets, personal emails or machine paths.
 - **Dev servers listen on 127.0.0.1 only:** `serve -l tcp://127.0.0.1:3000`, and Agentation runs with `--host 127.0.0.1`. Don't widen them; the Windows "allow Node.js" firewall rule is on the Public profile.
 - **CDN files:** PhotoSwipe tags in `index.html` carry `integrity` hashes. If you change the version, recompute them (`curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A`).
-- **Deployed page:** `scripts/build.mjs` `securePage()` removes the `<!-- Dev only -->` … `<!-- end dev only -->` block. It also adds a CSP meta tag: scripts from self, jsDelivr and `https://app.cal.com` (Cal.com's `embed.js`); frames from `https://cal.com` and `https://app.cal.com`; inline scripts by hash computed at build time; fonts from Google. A new external origin must be added there or the browser blocks it. Cal.com's `embed.js` is unversioned, so it has no `integrity` hash. That's a deliberate trade-off: it loads only after a click on Book a call.
+- **Deployed page:** `scripts/build.mjs` `securePage()` removes the `<!-- Dev only -->` … `<!-- end dev only -->` block. It also adds a CSP meta tag to `index.html` and `404.html`: scripts from self, jsDelivr and `https://app.cal.com` (Cal.com's `embed.js`); frames from `https://cal.com` and `https://app.cal.com`; inline scripts by hash computed at build time; fonts from self (`fonts/`, no Google Fonts) and `https://cal.com` (embed.js adds `cal.ttf`). A new external origin must be added there or the browser blocks it.
+- **PhotoSwipe CSS** is added by `script.js` (`loadLightboxCss`, with its `integrity` hash), inserted before `styles.css` so the lightbox overrides still win. Its hash lives there, not in `index.html`. Cal.com's `embed.js` is unversioned, so it has no `integrity` hash. That's a deliberate trade-off: it loads only after a click on Book a call.
 - **Workflow:** actions are pinned to commit SHAs, with `permissions: {}` at the top and per-job grants. Dependabot (`.github/dependabot.yml`) proposes updates monthly.
 - **GitHub settings:**
-  - `main` is protected: PR required, no force-push or deletion.
+  - `main` is protected: PR required, the "test" check must pass, no force-push or deletion.
   - Only GitHub-made and verified actions may run.
   - Secret scanning, push protection and Dependabot alerts are on.
 
@@ -94,12 +108,19 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 - `npm run build`: generate `media/` and `projects.js`.
 - `npm run build:site`: the same, plus assemble `_site/` for deploying.
   - In `_site/index.html` only, the links to `styles.css`, `projects.js` and `script.js` get `?v=<content hash>`, so browsers fetch new files right after a deploy (Pages caches for 10 min). The source `index.html` keeps plain links. Add any new local CSS/JS file to the list in `versionAssets()`.
+- `npm run build:site` also minifies CSS/JS (esbuild), preloads the first cover, and writes `robots.txt`, `sitemap.xml` and `404.html` into `_site/`.
+- `npm test`: Playwright against `_site/` (served by `tests/serve.mjs` on 127.0.0.1:4173, Pages-like 404s). 7 projects: desktop Chrome/Firefox/Safari, iPad, Pixel 7, iPhone 14, iPhone SE. Browsers once per machine: `npx playwright install chromium firefox webkit`.
+- `npm run lint:html` (html-validate) and `npm run lighthouse` (Lighthouse CI, `lighthouserc.json`: a11y/best-practices/SEO ≥ 0.95 and CLS < 0.1 fail; performance only warns).
+- `.github/workflows/test.yml` runs build, HTML check, Playwright and Lighthouse on every PR into `main`.
+- `npm run og`: redraw `images/ui/og-image.png` (1200×630 link preview) from the avatar and Geist. Committed, not built on deploy.
 - `npm run dev`: build, then serve on http://localhost:3000.
   - Don't restart the dev server after it gets killed for low memory unless the user asks.
 
 ## Code map
 
-- `index.html`: the page. It loads PhotoSwipe 5.4.4 from a CDN, and on localhost only it injects `dev/agentation.js`.
+- `index.html`: the page. It loads PhotoSwipe 5.4.4 from a CDN (scripts after `script.js`; `script.js` sets the lightbox up on `DOMContentLoaded`, so the grid never waits on the CDN), and on localhost only it injects `dev/agentation.js`. The `<head>` holds canonical, `og:`/`twitter:` tags and a JSON-LD ProfilePage; keep name, title and description in step with the bio.
+- `404.html`: standalone (inline CSS, absolute `/` paths, `noindex`), served by Pages for any missing path.
+- `fonts/`: Geist variable woff2 (latin, latin-ext) from `@fontsource-variable/geist` 5.3.0, OFL (`fonts/OFL.txt`).
 - `script.js`:
   - Grid and card reveal (non-uniform stagger).
   - Bio word roll.
@@ -142,6 +163,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - `images/profile/avatar.webp` is a 216px tile with no rim, and a 20px radius (`--radius-avatar`).
   - The 1px rim is a CSS stroke on `.avatar::after` using `--btn-border`, like every other stroke. Never bake a rim into the image.
   - No hover effect: the dither was tried and removed.
+- **Grey text contrast:** light `--text-3` is `#686b72`, dark `--text-2`/`--text-3` are `#8a8d90` (about 4.8:1). The Figma values (`#7f828a`, `#74777a`) fell below WCAG AA's 4.5:1; don't restore them.
 - **Footer:** "built&nbsp;by&nbsp;Abubakri" stays together, so a wrap reads "© 2026, Designed and / built by Abubakri".
 - **Booking modal** reuses the lightbox's chrome:
   - a dark blurred backdrop;
