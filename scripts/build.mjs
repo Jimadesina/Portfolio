@@ -334,13 +334,16 @@ async function securePage(file) {
   const csp = [
     "default-src 'self'",
     // app.cal.com: the booking modal's embed script and calendar frame (script.js, part 6).
-    `script-src 'self' https://app.cal.com ${inline.join(" ")}`,
+    // static.cloudflareinsights.com: Cloudflare Web Analytics, which Cloudflare's proxy injects
+    // into every page (not in our HTML, so it can't carry an integrity hash).
+    `script-src 'self' https://app.cal.com https://static.cloudflareinsights.com ${inline.join(" ")}`,
     "frame-src https://app.cal.com https://cal.com",
     "style-src 'self' 'unsafe-inline'",
     // cal.com: Cal.com's embed.js adds its own font (cal.com/cal.ttf) to the page.
     "font-src 'self' https://cal.com",
     "img-src 'self' data: blob:",
-    "connect-src 'self' https://app.cal.com",
+    // cloudflareinsights.com: where the analytics beacon reports (proxied sites use our own /cdn-cgi/rum).
+    "connect-src 'self' https://app.cal.com https://cloudflareinsights.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'none'"
