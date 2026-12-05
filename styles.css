@@ -289,13 +289,21 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   grid-area: projects;
   min-width: 0;
   padding: 164px 0 80px;
+  container-type: inline-size;   /* lets .grid size itself from its own width (cqw) */
 }
 
 .grid {
   --cols: 3;
+  --rk: var(--r3k);
+  --rg: var(--r3g);
   display: flex;
   align-items: flex-start;
   gap: var(--grid-gap);
+  /* Holds the grid's final height before script.js adds the cards, so nothing below it jumps.
+     The build writes --r1k/--r1g ... (tallest column = k column widths + g gaps) onto #grid;
+     without them (local dev) this is 0. */
+  --colw: calc((100cqw - (var(--cols) - 1) * var(--grid-gap)) / var(--cols));
+  min-height: calc(var(--rk, 0) * var(--colw) + var(--rg, 0) * var(--grid-gap));
 }
 .grid__col {
   flex: 1 1 0;
@@ -349,7 +357,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   animation-delay: var(--delay, 0ms);
 }
 @keyframes card-in {
-  0%   { opacity: 0; transform: translateY(20px); }
+  0%   { opacity: 0.1; transform: translateY(20px); }   /* 0.1, not 0: see @keyframes enter */
   35%  { opacity: 1; }
   100% { opacity: 1; transform: none; }
 }
@@ -539,8 +547,11 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 .dock            { --enter-delay: 260ms; --rise: 6px; }
 .profile__footer { --enter-delay: 290ms; --rise: 0px; }
 
+/* Starts at 0.1, not 0: Chrome ignores paints at opacity 0 for FCP/LCP, so a fade from 0
+   held the page's first paint back until the fade was under way (LCP 2.1 s → 1.4 s on a
+   throttled phone). The first frame is a faint ghost for ~16ms, so the fade looks the same. */
 @keyframes enter {
-  from { opacity: 0; transform: translateY(var(--rise, 8px)); }
+  from { opacity: 0.1; transform: translateY(var(--rise, 8px)); }
 }
 @keyframes fade-in  { from { opacity: 0; } }
 @keyframes fade-out { to   { opacity: 0; } }
@@ -628,7 +639,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
     --gap-dock: 40px;
     --dock-h: 112px;               /* mailbox (50) + 12 + theme button (50) */
   }
-  .grid { --cols: 2; }
+  .grid { --cols: 2; --rk: var(--r2k); --rg: var(--r2g); }
 
   /* Tablet and mobile: the bio runs the full width of the project grid below it.
      The intro spans both columns; "Book a call" overlaps its top-right corner, beside
@@ -659,7 +670,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
     --gap-grid: 40px;
     --gap-dock: 32px;
   }
-  .grid { --cols: 1; }
+  .grid { --cols: 1; --rk: var(--r1k); --rg: var(--r1g); }
 }
 
 /* Reduced motion: fewer and gentler, not none. Movement goes; short fades that explain

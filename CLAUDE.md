@@ -92,6 +92,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 - `npm run build:site`: the same, plus assemble `_site/` for deploying.
   - In `_site/index.html` only, the links to `styles.css`, `projects.js` and `script.js` get `?v=<content hash>`, so browsers fetch new files right after a deploy (Pages caches for 10 min). The source `index.html` keeps plain links. Add any new local CSS/JS file to the list in `versionAssets()`.
 - `npm run build:site` also minifies CSS/JS (esbuild), preloads the first cover, and writes `robots.txt`, `sitemap.xml` and `404.html` into `_site/`.
+  - It also reserves the grid's height (`reserveGridHeight()`): it runs the same masonry as `layoutGrid()` for 1/2/3 columns and writes `--r1k/--r1g …` onto `#grid`; `styles.css` turns them into a `min-height` (container units on `.projects`). Without it the footer and dock jumped below 1200px (CLS 0.095, 2026-12-05). If card shapes or the column rule change in `layoutGrid()`, change them there too.
 - `npm test`: Playwright against `_site/` (served by `tests/serve.mjs` on 127.0.0.1:4173, Pages-like 404s). 7 projects: desktop Chrome/Firefox/Safari, iPad, Pixel 7, iPhone 14, iPhone SE. Browsers once per machine: `npx playwright install chromium firefox webkit`.
 - `npm run lint:html` (html-validate) and `npm run lighthouse` (Lighthouse CI, `lighthouserc.json`: a11y/best-practices/SEO ≥ 0.95 and CLS < 0.1 fail; performance only warns).
 - `.github/workflows/test.yml` runs build, HTML check, Playwright and Lighthouse on every PR into `main`.
@@ -134,6 +135,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - Tooltips show after a 250ms delay, then instantly while warm.
   - Hover effects only under `(hover: hover) and (pointer: fine)`.
   - Reduced motion keeps the fades.
+  - Load fades (`@keyframes enter`, `card-in`) start at opacity 0.1, never 0: Chrome ignores opacity-0 paints for FCP/LCP, so a fade from 0 delayed LCP (2.1 → 1.4 s on a throttled phone; user wanted to keep the fade, 2026-12-05). Cards waiting to scroll into view stay at 0 (no ghosting).
 - **Lightbox** (user's choice, 2026-12-04; after Mobbin's viewer, Navan screen; replaced PhotoSwipe, which felt jumpy and blurry):
   - A modal card on the booking modal's backdrop (black 72%, 8px blur, fixed; only its opacity animates).
   - The card has the page's own colour in both themes: `--bg` fill, no stroke (user, 2026-12-04). Radius 16px (`--lb-radius`), 32px from the window (24px on tablets).
