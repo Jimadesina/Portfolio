@@ -46,11 +46,11 @@ Standards audit (2026-12-04; DevOps, QA, cross-device, SEO). Done in code (PR fr
 14. [x] QA: grey text contrast meets WCAG AA in both themes; custom `404.html`; valid HTML; Playwright tests on 7 browser/device setups; Lighthouse CI; `test.yml` on every PR.
 
 For the user (accounts Claude can't set up):
-15. [ ] Google Search Console and Bing Webmaster Tools: verify jadeadesign.com (DNS TXT, now at Cloudflare, not Spaceship), submit `https://jadeadesign.com/sitemap.xml`.
+15. [x] (2026-12-05, user) Google Search Console verified and sitemap submitted; Bing Webmaster Tools imported from Search Console. Any DNS record for these goes at Cloudflare, not Spaceship.
 16. [x] (2026-12-05) Uptime monitoring (UptimeRobot or Better Stack, free): watch https://jadeadesign.com.
 17. [x] (2026-12-05) Spaceship: auto-renew on for jadeadesign.com.
 18. [x] (2026-12-05) Analytics: Cloudflare Web Analytics, injected by Cloudflare's proxy (not in our HTML). CSP allows `https://static.cloudflareinsights.com` (script) and `https://cloudflareinsights.com` (connect); the beacon reports to our own `/cdn-cgi/rum`. Stats are in Cloudflare → Analytics & Logs → Web Analytics.
-19. [ ] Test on real devices once: iPhone Safari done (2026-12-05, user); an Android phone and Safari on a Mac still to do.
+19. [x] (2026-12-05, user) Tested on real devices: iPhone Safari, an Android phone and Safari on a Mac; everything worked.
 20. [x] (2026-12-04) The "test" check (`test.yml`) is required on `main`; other protection settings unchanged.
 
 ## Security (reviewed 2026-12-03)
