@@ -1081,12 +1081,25 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   scrollbar-width: none;
   --fade-l: 0px;
   --fade-r: 0px;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
-  transition: --fade-l 200ms ease, --fade-r 200ms ease;
+  /* An eased fade a whole thumbnail long, as in Chrome's tab strip (user, 2026-12-05): the
+     edge thumbnail melts into the card and is fully gone before the edge, with no hard rim. */
+  --strip-mask: linear-gradient(to right,
+    transparent 0,
+    rgba(0, 0, 0, 0.06) calc(var(--fade-l) * 0.25),
+    rgba(0, 0, 0, 0.25) calc(var(--fade-l) * 0.5),
+    rgba(0, 0, 0, 0.6) calc(var(--fade-l) * 0.75),
+    #000 var(--fade-l),
+    #000 calc(100% - var(--fade-r)),
+    rgba(0, 0, 0, 0.6) calc(100% - var(--fade-r) * 0.75),
+    rgba(0, 0, 0, 0.25) calc(100% - var(--fade-r) * 0.5),
+    rgba(0, 0, 0, 0.06) calc(100% - var(--fade-r) * 0.25),
+    transparent 100%);
+  -webkit-mask-image: var(--strip-mask);
+  mask-image: var(--strip-mask);
+  transition: --fade-l 240ms ease, --fade-r 240ms ease;
 }
-.lb__thumbs.has-before { --fade-l: 48px; }
-.lb__thumbs.has-after { --fade-r: 48px; }
+.lb__thumbs.has-before { --fade-l: calc(var(--lb-thumb) + 8px); }
+.lb__thumbs.has-after { --fade-r: calc(var(--lb-thumb) + 8px); }
 .lb__thumbs::-webkit-scrollbar { display: none; }
 .lb__counter {
   grid-column: 3;

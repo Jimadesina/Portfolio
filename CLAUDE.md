@@ -1,17 +1,17 @@
-# Portfolio — notes for Claude
+﻿# Portfolio â€” notes for Claude
 
 Personal design portfolio: a static site (plain HTML/CSS/JS, no framework) with a masonry project grid and a custom lightbox (a modal card, no library).
 
 ## Hosting and domain
 
 - **Host:** GitHub Pages, repo `Jimadesina/Portfolio`. Pages source is **GitHub Actions** (`.github/workflows/deploy.yml`); there is no `gh-pages` branch and no CNAME file is needed.
-- **Deploys:** every push to `main` builds and publishes (`npm ci` → `npm run build:site` → upload `_site/`). Pushing to `staging` does not deploy.
+- **Deploys:** every push to `main` builds and publishes (`npm ci` â†’ `npm run build:site` â†’ upload `_site/`). Pushing to `staging` does not deploy.
 - **Domain:** `jadeadesign.com`, bought at **Spaceship**, which also hosts the DNS.
 - **Default URL (before the domain):** https://jimadesina.github.io/Portfolio/
 
 ### Custom domain setup (done 2026-12-03)
 
-DNS records for Spaceship (Domain Manager → jadeadesign.com → Nameservers & DNS):
+DNS records for Spaceship (Domain Manager â†’ jadeadesign.com â†’ Nameservers & DNS):
 
 | Type  | Host  | Value |
 |-------|-------|-------|
@@ -29,19 +29,19 @@ Steps:
 2. [x] (2026-12-03) Set the custom domain on Pages: `gh api -X PUT repos/Jimadesina/Portfolio/pages -f cname=jadeadesign.com` (apex is primary; www redirects to it).
 3. [x] (2026-12-03) DNS resolves on 8.8.8.8 and 1.1.1.1, and http://jadeadesign.com serves the site. Check with: `nslookup jadeadesign.com`, `nslookup www.jadeadesign.com`.
 4. [x] (2026-12-03) Certificate issued for jadeadesign.com and www.jadeadesign.com, and HTTPS enforced. It only came through after the domain was removed and re-added on Pages; it had sat for over an hour with no certificate. Command: `gh api -X PUT repos/Jimadesina/Portfolio/pages -F https_enforced=true`.
-5. [x] (2026-12-03) Domain verified on GitHub (TXT `_github-pages-challenge-Jimadesina` at Spaceship; keep that record, since removing it un-verifies the domain). Verify the domain on the GitHub account (Settings → Pages → Add a domain → TXT record at Spaceship) to prevent takeover.
+5. [x] (2026-12-03) Domain verified on GitHub (TXT `_github-pages-challenge-Jimadesina` at Spaceship; keep that record, since removing it un-verifies the domain). Verify the domain on the GitHub account (Settings â†’ Pages â†’ Add a domain â†’ TXT record at Spaceship) to prevent takeover.
 
 ## Remaining tasks
 
-Tasks 1–8 (security hardening, key revocation, repo settings, Dependabot PR #4) were done on 2026-12-03; see git history.
+Tasks 1â€“8 (security hardening, key revocation, repo settings, Dependabot PR #4) were done on 2026-12-03; see git history.
 
 Site content (waiting on the user):
 9. [x] (2026-12-03) Contact links. Email `mailto:abubakriadesina@gmail.com` (link and tooltip). X https://x.com/jadea_design, Instagram https://www.instagram.com/jadeadesign/, LinkedIn https://www.linkedin.com/in/jadeadesign/ (new tab, `rel="noopener"`); Book a call opens the Cal.com modal (see Code map).
 10. [ ] Real work. (2026-12-04) Placeholders removed; `images/project-shot/` holds SFx Business screens as WebP at 3200 px (quality 92, from the 6400 px exports) (`layout: separate`, one card each, `alt:` lines set order and alt text). The PNG originals (all 7) are in `images/_originals/project-shot/` (git-ignored, local only), so the Downloads copy can go. `sfx-pay-with-bank` and `sfx-team-members` were added 2026-12-05 after re-exports with dummy details (sample bank numbers, `@sample.co` emails), so all 7 screens are live.
-11. [ ] Video and animated covers: the user will add video "to delight users", so the site can't stay static-images-only (2026-12-04). Not built yet; waiting on the project list and delivery choice. Plan for it in grid and lightbox changes: a shot may become a looping muted video (`<video muted loop playsinline autoplay poster=…>`, MP4/WebM) in its card and in the lightbox stage. Keep `shots` and `cardMorph` media-agnostic (they only need a size and an element). Respect reduced motion (show the poster) and pause videos off-screen. CSP needs `media-src 'self'` if videos are self-hosted.
+11. [ ] Video and animated covers: the user will add video "to delight users", so the site can't stay static-images-only (2026-12-04). Not built yet; waiting on the project list and delivery choice. Plan for it in grid and lightbox changes: a shot may become a looping muted video (`<video muted loop playsinline autoplay poster=â€¦>`, MP4/WebM) in its card and in the lightbox stage. Keep `shots` and `cardMorph` media-agnostic (they only need a size and an element). Respect reduced motion (show the poster) and pause videos off-screen. CSP needs `media-src 'self'` if videos are self-hosted.
 
 Standards audit (2026-12-04; DevOps, QA, cross-device, SEO). Done in code (PR from `staging`):
-12. [x] Performance: self-hosted Geist, lightbox library off the critical path (later replaced by our own, no CDN), first cover preloaded, first 3 cards eager, CSS/JS minified. Lighthouse (local, mobile): 63 → 100, LCP 5.3 s → 1.5 s.
+12. [x] Performance: self-hosted Geist, lightbox library off the critical path (later replaced by our own, no CDN), first cover preloaded, first 3 cards eager, CSS/JS minified. Lighthouse (local, mobile): 63 â†’ 100, LCP 5.3 s â†’ 1.5 s.
 13. [x] SEO: canonical, Open Graph and Twitter tags, `og-image.png`, JSON-LD ProfilePage/Person, `robots.txt`, `sitemap.xml`, theme-color.
 14. [x] QA: grey text contrast meets WCAG AA in both themes; custom `404.html`; valid HTML; Playwright tests on 7 browser/device setups; Lighthouse CI; `test.yml` on every PR.
 
@@ -59,7 +59,7 @@ The repo is **public**, so never commit secrets, personal emails or machine path
 - **Two-factor login** on GitHub and Spaceship: the user will turn it on themselves, so don't raise it unless asked.
 - **Dev servers listen on 127.0.0.1 only:** `serve -l tcp://127.0.0.1:3000`, and Agentation runs with `--host 127.0.0.1`. Don't widen them; the Windows "allow Node.js" firewall rule is on the Public profile.
 - **No CDN code:** PhotoSwipe was replaced by our own lightbox on 2026-12-04, so jsDelivr is gone from the page and the CSP. If a CDN file is ever added again, give it an `integrity` hash (`curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A`).
-- **Deployed page:** `scripts/build.mjs` `securePage()` removes the `<!-- Dev only -->` … `<!-- end dev only -->` block. It also adds a CSP meta tag to `index.html` and `404.html`: scripts from self and `https://app.cal.com` (Cal.com's `embed.js`); frames from `https://cal.com` and `https://app.cal.com`; inline scripts by hash computed at build time; fonts from self (`fonts/`, no Google Fonts) and `https://cal.com` (embed.js adds `cal.ttf`). A new external origin must be added there or the browser blocks it.
+- **Deployed page:** `scripts/build.mjs` `securePage()` removes the `<!-- Dev only -->` â€¦ `<!-- end dev only -->` block. It also adds a CSP meta tag to `index.html` and `404.html`: scripts from self and `https://app.cal.com` (Cal.com's `embed.js`); frames from `https://cal.com` and `https://app.cal.com`; inline scripts by hash computed at build time; fonts from self (`fonts/`, no Google Fonts) and `https://cal.com` (embed.js adds `cal.ttf`). A new external origin must be added there or the browser blocks it.
 - Cal.com's `embed.js` is unversioned, so it has no `integrity` hash. That's a deliberate trade-off: it loads only after a click on Book a call.
 - **Workflow:** actions are pinned to commit SHAs, with `permissions: {}` at the top and per-job grants. Dependabot (`.github/dependabot.yml`) proposes updates monthly.
 - **GitHub settings:**
@@ -81,9 +81,9 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 - The folder name sets the order and title, e.g. `01-banking-app/`. Images show in file-name order, and the first is the cover.
 - Optional `info.txt` with `title:`, `description:`, `size: tall|short`, `cover:`, `alt: <file> = <text>` and `layout: separate` lines.
 - Before adding any image, look at it: the repo is public, so screens with real names, emails, account numbers or client data must not go in.
-- The build (locally, not in CI) converts dropped images to lowercase-hyphen WebP ≤ 3200 px (quality 92) and moves originals to `images/_originals/` (git-ignored); `alt:` lines match by that slug, so the dropped name works. A test fails the PR if a raw export gets committed.
+- The build (locally, not in CI) converts dropped images to lowercase-hyphen WebP â‰¤ 3200 px (quality 92) and moves originals to `images/_originals/` (git-ignored); `alt:` lines match by that slug, so the dropped name works. A test fails the PR if a raw export gets committed.
 - `images/profile/` and `images/ui/` are site assets, not projects. Folders starting with `.` or `_` are skipped.
-- The build writes WebP variants to `media/` (thumb 240, card 1440, full 3200, quality 90; sized for sharp text on 2× screens, since cards crop close-up. User, 2026-12-04: "we need it at high quality") and generates `projects.js`. Both are generated and git-ignored, so never edit them. `_site/` is also generated.
+- The build writes WebP variants to `media/` (thumb 240, card 1440, full 3200, quality 90; sized for sharp text on 2Ã— screens, since cards crop close-up. User, 2026-12-04: "we need it at high quality") and generates `projects.js`. Both are generated and git-ignored, so never edit them. `_site/` is also generated.
 - Favicons are generated from `images/profile/avatar.webp` (`buildIcons()`): `media/favicon-32.png`, `media/icon-192.png`, `media/apple-touch-icon.png` (corners filled with the avatar's green), plus `_site/favicon.ico`. Change the avatar and they follow.
 
 ## Commands
@@ -93,9 +93,9 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - In `_site/index.html` only, the links to `styles.css`, `projects.js` and `script.js` get `?v=<content hash>`, so browsers fetch new files right after a deploy (Pages caches for 10 min). The source `index.html` keeps plain links. Add any new local CSS/JS file to the list in `versionAssets()`.
 - `npm run build:site` also minifies CSS/JS (esbuild), preloads the first cover, and writes `robots.txt`, `sitemap.xml` and `404.html` into `_site/`.
 - `npm test`: Playwright against `_site/` (served by `tests/serve.mjs` on 127.0.0.1:4173, Pages-like 404s). 7 projects: desktop Chrome/Firefox/Safari, iPad, Pixel 7, iPhone 14, iPhone SE. Browsers once per machine: `npx playwright install chromium firefox webkit`.
-- `npm run lint:html` (html-validate) and `npm run lighthouse` (Lighthouse CI, `lighthouserc.json`: a11y/best-practices/SEO ≥ 0.95 and CLS < 0.1 fail; performance only warns).
+- `npm run lint:html` (html-validate) and `npm run lighthouse` (Lighthouse CI, `lighthouserc.json`: a11y/best-practices/SEO â‰¥ 0.95 and CLS < 0.1 fail; performance only warns).
 - `.github/workflows/test.yml` runs build, HTML check, Playwright and Lighthouse on every PR into `main`.
-- `npm run og`: redraw `images/ui/og-image.png` (1200×630 link preview) from the avatar and Geist. Committed, not built on deploy.
+- `npm run og`: redraw `images/ui/og-image.png` (1200Ã—630 link preview) from the avatar and Geist. Committed, not built on deploy.
 - `npm run dev`: build, then serve on http://localhost:3000.
   - Don't restart the dev server after it gets killed for low memory unless the user asks.
 
@@ -140,24 +140,24 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
   - Header: the shot's title and close (no avatar), 16px apart plus 8px padding on the title. Hyphenated words ("sign-in") never split across lines (`setTitle` wraps them in `.nowrap`). The title is left-aligned on every screen and wraps to at most two lines (then an ellipsis); two lines fit inside the close button's height, so the image never shifts. Middle: the image at its natural aspect ratio, with arrows on each side. Footer: thumbnail strip centred, counter "2 / 5" on the right.
   - Each card is one shot, and the lightbox steps through all of them in project order. It doesn't loop, so there's no arrow at either end.
   - Close and the arrows are the dock's pills: a 50px ring (`--pill-bg` fill, 1px `--pill-border`) around the 40px icon area. Hover has no fill: it only lifts (`--btn-lift`, the "Book a call" shadow) and darkens the icon. Each has a dock-style tooltip 8px beside it, facing the image: "Close" and "Next" to the left, "Previous" to the right. Phones: 40px ring, 32px circle.
-  - Thumbnails (user, 2026-12-05, draft A of two): 64px boxes (56px on phones), 10px corners, no stroke. The strip shows 5 at a time; a side with more hidden fades out over 48px, and the fade goes at either end so the edge reads as the end (`stripEdges()`, `.has-before`/`.has-after`; user, 2026-12-05). The image fills the box from its top-left corner, like the grid cards. Same look in both themes, as in dark mode: each sits on the dark page colour (`#202122`) and only its image fades (35%; 60% on hover), so the rest are dim grey tiles and the active one is bright. The active thumbnail is centred when the strip scrolls.
+  - Thumbnails (user, 2026-12-05, draft A of two): 64px boxes (56px on phones), 10px corners, no stroke. The strip shows 5 at a time; a side with more hidden fades out over one thumbnail's width on an eased curve, so the edge one melts into the card (like Chrome's tab strip), and the fade goes at either end so the edge reads as the end (`stripEdges()`, `.has-before`/`.has-after`; user, 2026-12-05). The image fills the box from its top-left corner, like the grid cards. Same look in both themes, as in dark mode: each sits on the dark page colour (`#202122`) and only its image fades (35%; 60% on hover), so the rest are dim grey tiles and the active one is bright. The active thumbnail is centred when the strip scrolls.
   - Phones: a full-width sheet from the bottom (32px below the top, edge to edge; user, 2026-12-04), title left, close on the right, counter above the strip. No arrows on phones or touch screens: swipe or use the strip.
 - **Theme:** every visit starts on System (follows the device; user, 2026-12-05). A dock choice lasts until reload and is not saved; the old `theme` localStorage key is cleared on load.
 - **Grid cards** use a hand cursor (`cursor: pointer`), not the zoom magnifier (user, 2026-12-04).
-- **Corner radius:** `--radius-card` is 12px (grid cards and lightbox images; user, 2026-12-04: 16 → 8 → 12).
+- **Corner radius:** `--radius-card` is 12px (grid cards and lightbox images; user, 2026-12-04: 16 â†’ 8 â†’ 12).
 - **Grid cards** (user's reference image, 2026-12-04):
   - Shape comes from the column, not from `info.txt` (`size:` is ignored). With 3 columns the outer two are tall (aspect 671/663) and the middle short (668/552); with 2 the left is tall; 1 column is all short. Set in `layoutGrid()`.
   - The shot fills the card from its top-left corner (`object-position: left top`) and runs off the right, so screens read close-up. The lightbox flight (`cardMorph`) assumes this crop.
 - **Bio:**
   - Desktop: `max-width: 235px` with `text-wrap: pretty`.
-  - Tablet (600–899px): 480px, so paragraph 2 breaks after "…and a".
+  - Tablet (600â€“899px): 480px, so paragraph 2 breaks after "â€¦and a".
   - Mobile: full width of the grid.
 - **Avatar:**
-  - (User's choice, 2026-12-04) The page shows the user's own finished tiles, rim baked in: `images/profile/avatar-light.webp` (rim `#e6e9f0`) and `avatar-dark.webp` (rim `#494b50`), 224px, 20px radius (`--radius-avatar`). CSS shows the one for the current theme (`.avatar__img--light/--dark`, same selectors as the theme tokens). Don't replace them with a CSS stroke. The source PNGs were `Downloads/Image_sample_light mode.png` / `…dark mode.png`.
+  - (User's choice, 2026-12-04) The page shows the user's own finished tiles, rim baked in: `images/profile/avatar-light.webp` (rim `#e6e9f0`) and `avatar-dark.webp` (rim `#494b50`), 224px, 20px radius (`--radius-avatar`). CSS shows the one for the current theme (`.avatar__img--light/--dark`, same selectors as the theme tokens). Don't replace them with a CSS stroke. The source PNGs were `Downloads/Image_sample_light mode.png` / `â€¦dark mode.png`.
   - `images/profile/avatar.webp` (no rim) stays as the source for favicons, the link-preview image and the JSON-LD `image`.
   - No hover effect: the dither was tried and removed.
 - **Grey text contrast:** light `--text-3` is `#686b72`, dark `--text-2`/`--text-3` are `#8a8d90` (about 4.8:1). The Figma values (`#7f828a`, `#74777a`) fell below WCAG AA's 4.5:1; don't restore them.
-- **Footer:** "built&nbsp;by&nbsp;Abubakri" stays together, so a wrap reads "© 2026, Designed and / built by Abubakri".
+- **Footer:** "built&nbsp;by&nbsp;Abubakri" stays together, so a wrap reads "Â© 2026, Designed and / built by Abubakri".
 - **Booking modal** follows the lightbox's rules (user, 2026-12-04):
   - A card in the page colour (`--bg`), no stroke, 16px corners, 32px from the window (24px on tablets), on the lightbox's backdrop. It hugs the calendar's height.
   - Header: title "Book a call" and the same dock-style close pill (`.lb__btn`, lift on hover, "Close" tooltip), 16px apart.
