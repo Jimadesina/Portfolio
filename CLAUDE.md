@@ -103,7 +103,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 ## Code map
 
 - `index.html`: the page, including the lightbox markup (`#lightbox`). On localhost only it injects `dev/agentation.js`. The `<head>` holds canonical, `og:`/`twitter:` tags and a JSON-LD ProfilePage; keep name, title and description in step with the bio.
-- `404.html`: standalone (inline CSS, absolute `/` paths, `noindex`), served by Pages for any missing path. Always the device theme (no switch). Its "Explore my work" button uses the "Book a call" pill (`.book-btn` tokens, hover lift, press) with 12px 20px padding; heading and text 4px apart; the avatar links home too (user, 2026-12-05).
+- `404.html`: standalone (inline CSS, absolute `/` paths, `noindex`), served by Pages for any missing path. Always the device theme (no switch). Its "Explore my work" button uses the "Book a call" pill (`.book-btn` tokens, hover lift, press) with 12px 20px padding; heading and text 4px apart; the avatar links home too and lifts on hover like the button (user, 2026-12-05/06).
 - `fonts/`: Geist variable woff2 (latin, latin-ext) from `@fontsource-variable/geist` 5.3.0, OFL (`fonts/OFL.txt`).
 - `script.js`:
   - Grid and card reveal (non-uniform stagger).
