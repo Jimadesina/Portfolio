@@ -52,21 +52,8 @@
   }
   </script>
 
-  <!-- Apply the saved theme before first paint so the page never flashes the wrong colours. -->
-  <script>
-    (function () {
-      try {
-        var t = localStorage.getItem("theme");
-        if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
-      } catch (e) {}
-    })();
-  </script>
-
   <!-- The font is self-hosted (fonts/); preloading it lets text paint in Geist straight away. -->
   <link rel="preload" href="fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <!-- PhotoSwipe's CSS is only needed once the lightbox opens, so script.js adds it after the
-       page has painted (with the integrity hash), instead of blocking the first paint here. -->
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -76,7 +63,8 @@
     <aside class="profile">
       <div class="profile__intro">
         <div class="avatar">
-          <img src="images/profile/avatar.webp" alt="Portrait of Abubakri Adesina" width="216" height="216">
+          <img class="avatar__img avatar__img--light" src="images/profile/avatar-light.webp" alt="Portrait of Abubakri Adesina" width="224" height="224">
+          <img class="avatar__img avatar__img--dark" src="images/profile/avatar-dark.webp" alt="Portrait of Abubakri Adesina" width="224" height="224">
         </div>
         <div class="profile__text">
           <h1 class="profile__name">Abubakri Adesina</h1>
@@ -172,30 +160,59 @@
 
   </div>
 
-  <!-- Booking modal: Cal.com's calendar, embedded when "Book a call" is first clicked. -->
-  <dialog class="booking" id="booking" aria-label="Book a call">
-    <!-- Same close button as the lightbox: dark pill, grey X that turns white, "Close" tooltip. -->
-    <button class="booking__close" type="button" aria-label="Close" autofocus>
-      <span class="lb-icon lb-icon--close">
-        <img src="images/ui/close.svg" width="12" height="12" alt="">
-        <img class="lb-icon__hover" src="images/ui/close-hover.svg" width="12" height="12" alt="">
-      </span>
-      <span class="lb-tooltip" aria-hidden="true">Close</span>
-    </button>
-    <div class="booking__panel">
-      <p class="booking__status" role="status">Loading the calendar…</p>
-      <div class="booking__cal" id="booking-cal"></div>
+  <!-- Lightbox: a modal card (script.js part 5, styles.css "Lightbox"). Hidden until a card is clicked. -->
+  <div class="lb" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+    <div class="lb__backdrop"></div>
+    <div class="lb__panel">
+      <div class="lb__head">
+        <p class="lb__title" id="lb-title">Project</p>
+        <button class="lb__btn lb__close" type="button" aria-label="Close">
+          <span class="lb__btn-icon"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+          <span class="lb__tip" aria-hidden="true">Close</span>
+        </button>
+      </div>
+      <div class="lb__stage">
+        <button class="lb__btn lb__prev" type="button" aria-label="Previous shot">
+          <span class="lb__btn-icon"><svg width="7" height="12" viewBox="0 0 7 12" aria-hidden="true"><path d="M6 1L1 6l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="lb__tip" aria-hidden="true">Previous</span>
+        </button>
+        <button class="lb__btn lb__next" type="button" aria-label="Next shot">
+          <span class="lb__btn-icon"><svg width="7" height="12" viewBox="0 0 7 12" aria-hidden="true"><path d="M1 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="lb__tip" aria-hidden="true">Next</span>
+        </button>
+      </div>
+      <div class="lb__foot">
+        <div class="lb__thumbs" role="group" aria-label="All shots"></div>
+        <div class="lb__counter" aria-live="polite"></div>
+      </div>
     </div>
-    <a class="booking__newtab" href="https://cal.com/jadeadesign/30min" target="_blank" rel="noopener">Open in a new tab</a>
+    <!-- The image (.lb__img) is added here by script.js: it has no src until a card opens. -->
+  </div>
+
+  <!-- Booking modal: Cal.com's calendar, embedded when "Book a call" is first clicked. -->
+  <dialog class="booking" id="booking" aria-labelledby="booking-title">
+    <!-- Same rules as the lightbox: a card in the page colour, title and dock-style close
+         in the header, the calendar inside, "Open in a new tab" in the footer. -->
+    <div class="booking__card">
+      <div class="booking__head">
+        <p class="booking__title" id="booking-title">Book a call</p>
+        <button class="lb__btn booking__close" type="button" aria-label="Close" autofocus>
+          <span class="lb__btn-icon"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+          <span class="lb__tip" aria-hidden="true">Close</span>
+        </button>
+      </div>
+      <div class="booking__panel">
+        <p class="booking__status" role="status">Loading the calendar…</p>
+        <div class="booking__cal" id="booking-cal"></div>
+      </div>
+      <div class="booking__foot">
+        <a class="booking__newtab" href="https://cal.com/jadeadesign/30min" target="_blank" rel="noopener">Open in a new tab</a>
+      </div>
+    </div>
   </dialog>
 
   <script src="projects.js" defer></script>
   <script src="script.js" defer></script>
-  <!-- PhotoSwipe (lightbox) from a CDN; plain-script builds, so no server or build step is needed.
-       After script.js on purpose: the grid draws without waiting for these, and script.js sets
-       the lightbox up on DOMContentLoaded, once they have run. -->
-  <script src="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/umd/photoswipe.umd.min.js" integrity="sha384-k8EKyYcONphQ7zH4cQ0888JapXwrLTXQl/Ue1/jYgjVYahln1NWpnt2S4IC56LNh" crossorigin="anonymous" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/umd/photoswipe-lightbox.umd.min.js" integrity="sha384-IiBVbUz6+U+Tbm/ijO2P0XRwcVzNfrMzloNLkrqHkbi6w5H0v6ie4fI9BIO4SwdK" crossorigin="anonymous" defer></script>
 
   <!-- Dev only: the Agentation feedback toolbar, loaded only when served from localhost (npm run dev).
        The build removes everything from here to "end dev only" from the deployed page. -->

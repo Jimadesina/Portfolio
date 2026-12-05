@@ -16,14 +16,12 @@ function watchForProblems(page) {
   return problems;
 }
 
-// PhotoSwipe ignores a close while its opening zoom is still running, so a close is retried
-// (a person would simply press again) until the lightbox has gone.
+// A close pressed during the opening flight is queued and runs when it lands, so one press
+// is enough; the lightbox is gone once its flight back into the card ends.
 async function closeLightbox(page, close) {
-  await expect(page.locator(".pswp")).toBeVisible();
-  await expect(async () => {
-    await close();
-    await expect(page.locator(".pswp")).toHaveCount(0, { timeout: 1500 });
-  }).toPass({ timeout: 10000 });
+  await expect(page.locator("#lightbox")).toBeVisible();
+  await close();
+  await expect(page.locator("#lightbox")).toBeHidden({ timeout: 5000 });
 }
 
 test.describe("home page", () => {
@@ -45,6 +43,16 @@ test.describe("home page", () => {
     expect(problems).toEqual([]);
   });
 
+  test("every card image has alt text, and only the first cards load eagerly", async ({ page }) => {
+    await page.goto("/");
+    const imgs = await page.locator("#grid .card img").evaluateAll((els) =>
+      els.map((img) => ({ alt: img.alt, loading: img.loading })));
+    expect(imgs.length).toBeGreaterThan(0);
+    for (const img of imgs) expect(img.alt.length, "alt text").toBeGreaterThan(5);
+    // Columns reorder the cards in the page, so count rather than check positions.
+    expect(imgs.filter((img) => img.loading !== "lazy").length).toBe(Math.min(3, imgs.length));
+  });
+
   test("the self-hosted font is used", async ({ page }) => {
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
@@ -64,11 +72,29 @@ test.describe("home page", () => {
     const problems = watchForProblems(page);
     await page.goto("/");
     await page.locator("#grid .card").first().click();
-    const lightbox = page.locator(".pswp");
+    const lightbox = page.locator("#lightbox");
     await expect(lightbox).toBeVisible();
-    await expect(page.locator(".pswp__item img.pswp__img").first()).toBeVisible();
-    await closeLightbox(page, () => page.locator(".pswp__button--close").click());
+    await expect.poll(() => page.locator(".lb__img").evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+    // Close sits in the card's header on every screen size.
+    await closeLightbox(page, () => lightbox.getByRole("button", { name: "Close" }).click());
+    await expect(page.locator("#grid .card").first()).toBeFocused();
     expect(problems).toEqual([]);
+  });
+
+  test("the lightbox steps through every shot, with a counter and no arrow at either end", async ({ page }) => {
+    const total = await page.goto("/").then(() => page.evaluate(() =>
+      window.projects.reduce((n, p) => n + p.images.length, 0)));
+    test.skip(total < 2, "only one shot");
+    await page.locator("#grid .card").first().click();
+    const counter = page.locator(".lb__counter");
+    await expect(counter).toHaveText(`1 / ${total}`);
+    await expect(page.locator(".lb__prev")).toBeHidden();
+    // The thumbnail strip works everywhere (phones have no arrows).
+    await page.locator(".lb__thumb").nth(1).click();
+    await expect(counter).toHaveText(`2 / ${total}`);
+    await page.locator(".lb__thumb").nth(total - 1).click();
+    await expect(counter).toHaveText(`${total} / ${total}`);
+    await expect(page.locator(".lb__next")).toBeHidden();
   });
 
   test("Book a call opens the booking dialog and closes it", async ({ page, isMobile }) => {
@@ -94,11 +120,24 @@ test.describe("home page", () => {
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(32, 33, 34)");
   });
 
-  test("a saved theme choice wins over the device setting", async ({ page }) => {
+  test("the avatar matching the theme shows (light and dark tiles)", async ({ page }) => {
+    const shown = () => page.locator(".avatar img:visible");
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/");
+    await expect(shown()).toHaveCount(1);
+    await expect(shown()).toHaveAttribute("src", /avatar-light\.webp/);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(shown()).toHaveAttribute("src", /avatar-dark\.webp/);
+    await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+    await expect(shown()).toHaveAttribute("src", /avatar-light\.webp/);
+  });
+
+  test("every visit starts on System: an old saved choice is ignored", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.addInitScript(() => localStorage.setItem("theme", "light"));
     await page.goto("/");
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(240, 242, 251)");
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(32, 33, 34)");
+    await expect(page.locator('[data-theme-value="system"]')).toHaveAttribute("aria-pressed", "true");
   });
 });
 
@@ -109,6 +148,12 @@ test.describe("keyboard", () => {
     await page.goto("/");
     await page.locator("#grid .card").first().focus();
     await page.keyboard.press("Enter");
+    // Arrow keys change the shot.
+    if (await page.evaluate(() => window.projects.reduce((n, p) => n + p.images.length, 0)) > 1) {
+      await expect(page.locator(".lb__counter")).toHaveText(/^1 \//);
+      await page.keyboard.press("ArrowRight");
+      await expect(page.locator(".lb__counter")).toHaveText(/^2 \//);
+    }
     await closeLightbox(page, () => page.keyboard.press("Escape"));
   });
 
@@ -168,14 +213,39 @@ test.describe("SEO and sharing", () => {
   });
 });
 
+// The repo is public: project folders may only hold web-sized WebP, never raw exports.
+// (The build tidies dropped files locally; this catches one committed without building.)
+test.describe("project images in the repo", () => {
+  test.skip(({ browserName, isMobile }) => browserName !== "chromium" || isMobile, "checked once, in desktop Chrome");
+
+  test("are web-sized WebP with tidy names", async () => {
+    const fs = await import("node:fs/promises");
+    const sharp = (await import("sharp")).default;
+    const problems = [];
+    for (const dir of await fs.readdir("images", { withFileTypes: true })) {
+      if (!dir.isDirectory() || ["profile", "ui"].includes(dir.name) || /^[._]/.test(dir.name)) continue;
+      for (const file of await fs.readdir(`images/${dir.name}`)) {
+        if (!/\.(png|jpe?g|webp|avif)$/i.test(file)) continue;
+        const { width, format } = await sharp(`images/${dir.name}/${file}`).metadata();
+        if (format !== "webp" || width > 3200 || !/^[a-z0-9-]+\.webp$/.test(file)) {
+          problems.push(`${dir.name}/${file} (${format}, ${width}px): run npm run build to tidy it`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
 test.describe("404 page", () => {
   test("an unknown address shows the styled 404 page with a way home", async ({ page }) => {
     const problems = watchForProblems(page);
     const response = await page.goto("/work/no-such-page");
     expect(response.status()).toBe(404);
     await expect(page.locator("h1")).toHaveText("Page not found");
-    await expect(page.locator("main img")).toHaveJSProperty("complete", true);
-    expect(await page.locator("main img").evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+    const avatar = page.locator("main img:visible");
+    await expect(avatar).toHaveCount(1);
+    await expect(avatar).toHaveJSProperty("complete", true);
+    expect(await avatar.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
     await page.getByRole("link", { name: "Back to the portfolio" }).click();
     await expect(page.locator("h1")).toHaveText("Abubakri Adesina");
     // The 404 response itself is expected (browsers also log it to the console); anything else failing is not.

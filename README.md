@@ -43,6 +43,28 @@ cover: 03.png
 - `description`: shown to screen readers with the gallery
 - `size`: `tall` or `short`, instead of the cover's shape deciding
 - `cover`: which image is on the card, instead of the first
+- `alt: 02.png = Checkout screen with saved cards`: one line per image, the text screen
+  readers announce for it (default: "Banking App, image 2 of 5")
+- `layout: separate`: every image becomes its own card that opens just that image, named by
+  its `alt:` line. Images with an `alt:` line come first, in the order of those lines.
+  `images/project-shot/` works this way.
+
+### Add a shot to Project Shot (one image, one line)
+
+1. Drop the image into `images/project-shot/`, with any name, format or size.
+2. Add one line to `images/project-shot/info.txt`, using the name you dropped:
+   `alt: Image-Checkout.png = SFx checkout screen with saved cards`
+3. Run `npm run build` (or `npm run dev`). The build turns the image into a 2000 px WebP
+   named `image-checkout.webp` and moves the original to `images/_originals/`, which git
+   ignores and never publishes.
+
+### Keep originals out of the repo
+
+The repository is public, and everything in `images/` is in it at full size.
+- The build tidies images on your computer: WebP, at most 2000 px, lowercase names.
+  Build before committing; if you forget, the pull request's test fails and names the file.
+  (Uploading on github.com skips that tidy step, so add images on your computer instead.)
+- Check every screen for real names, emails, account numbers and client details first.
 
 ## Remove, rename or reorder
 
@@ -92,4 +114,7 @@ the email, update both the `mailto:` link and the text inside the `<span class="
 - Bio and name: in `index.html`, inside `<aside class="profile">`. The same name, title and
   description also appear in the `<head>` (title, description, `og:` link-preview tags and the
   JSON-LD block), so update those too, then run `npm run og` to redraw the preview image.
-- Avatar: `images/profile/avatar.webp`, a 216 × 216 tile with rounded corners and no rim, shown at 56px. The rim is a CSS stroke that follows the theme. To change it, ask Claude to convert a new export.
+- Avatar on the page: `images/profile/avatar-light.webp` and `avatar-dark.webp`, 224 × 224 tiles
+  with their rim included, shown at 56px; the page picks the one for the current theme.
+- Favicons and the link-preview picture come from `images/profile/avatar.webp` (no rim).
+  To change any of them, ask Claude to convert a new export.

@@ -14,13 +14,23 @@
   info.txt (every line optional):
     title: Banking App            (default: from the folder name, "01-banking-app" -> "Banking App")
     description: Mobile banking redesign
-    size: tall | short            (default: from the cover's shape; portrait -> tall, landscape -> short)
+    size: tall | short            (no longer used: the grid shapes each card by its column)
     cover: 03.png                 (default: the first image)
+    alt: 02.png = Checkout screen with saved cards
+                                  (one line per image: its alt text for screen readers;
+                                   default: "<title>, image 2 of 5")
+    layout: separate              every image becomes its own card (the lightbox steps through all shots),
+                                  titled by its alt text; images with an alt: line come first,
+                                  in the order of those lines, then the rest by file name
+
+  Tidying (on your computer, not in CI): any image in a project folder that isn't a lowercase-
+  hyphen WebP of at most 2000px is converted to one, and the original moves to
+  images/_originals/<folder>/ (git-ignored). So you can drop raw exports straight in.
 
   What it makes (both are generated, never edit them, both are git-ignored):
-    media/<project>/<image>-thumb.webp   160px wide   lightbox thumbnail strip
-    media/<project>/<image>-card.webp    720px wide   grid card + zoom placeholder
-    media/<project>/<image>-full.webp   2000px wide   lightbox slide (never enlarged)
+    media/<project>/<image>-thumb.webp   240px wide   lightbox thumbnail strip
+    media/<project>/<image>-card.webp    1440px wide   grid card + zoom placeholder
+    media/<project>/<image>-full.webp   3200px wide   lightbox slide (never enlarged)
     projects.js                          the list the page reads, with every image's size
 
   Usage:
@@ -42,11 +52,19 @@ const MEDIA = path.join(ROOT, "media");
 const SITE = path.join(ROOT, "_site");
 const SKIP_FOLDERS = new Set(["profile", "ui"]);       // site assets, not projects
 const IMAGE_EXT = /\.(png|jpe?g|webp|avif)$/i;
-const VARIANTS = { thumb: 160, card: 720, full: 2000 };
-const QUALITY = 82;
+// Sized for sharp text on high-density screens (user, 2026-12-04: "we need it at high quality"):
+// cards crop the shot close-up, so they need more pixels than the card's width.
+const VARIANTS = { thumb: 240, card: 1440, full: 3200 };
+const QUALITY = 90;
 const SITE_URL = "https://jadeadesign.com/";        // canonical address: sitemap, robots.txt
 
+const ORIGINALS = path.join(SRC, "_originals");     // raw exports moved here; git-ignored, never published
+
 const byName = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+// "Image-Team members.PNG" -> "image-team-members": the web name of a dropped file, and how
+// alt: lines are matched, so an alt: line may use either the dropped name or the web name.
+const slug = (file) => path.parse(file).name.toLowerCase()
+  .replace(/[\s_.]+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "") || "image";
 const posix = (p) => p.split(path.sep).join("/");
 
 function titleFromFolder(name) {
@@ -58,15 +76,53 @@ function titleFromFolder(name) {
 }
 
 async function readInfo(dir) {
-  const info = {};
+  const info = { alt: new Map() };    // alt: file name -> alt text, in the order written
   try {
     const text = await fs.readFile(path.join(dir, "info.txt"), "utf8");
     for (const line of text.split(/\r?\n/)) {
       const m = line.match(/^\s*(\w+)\s*:\s*(.*?)\s*$/);
-      if (m) info[m[1].toLowerCase()] = m[2];
+      if (!m) continue;
+      const key = m[1].toLowerCase();
+      if (key === "alt") {
+        const a = m[2].match(/^(.+?)\s*=\s*(.+)$/);
+        if (a) info.alt.set(slug(a[1]), a[2]);
+      } else {
+        info[key] = m[2];
+      }
     }
   } catch { /* no info.txt: defaults */ }
   return info;
+}
+
+// Makes a project folder repo-ready: every image becomes a lowercase-hyphen WebP at most
+// 3200px wide (the largest size the site uses), and the original export moves to
+// images/_originals/<folder>/, which git ignores. Only on your computer, not in CI (CI builds
+// what is already committed). Returns the folder's image files afterwards.
+async function tidyFolder(folder, dir) {
+  const files = (await fs.readdir(dir)).filter((f) => IMAGE_EXT.test(f));
+  if (process.env.CI) return files;
+  for (const file of files) {
+    const target = `${slug(file)}.webp`;
+    const src = path.join(dir, file);
+    const isWebp = /\.webp$/i.test(file);
+    const { width } = await sharp(src).metadata();
+    if (isWebp && width <= VARIANTS.full && file === target) continue;   // already tidy
+    if (file !== target && await fs.access(path.join(dir, target)).then(() => true, () => false)) {
+      console.warn(`  left ${folder}/${file} as it is: ${target} already exists`);
+      continue;
+    }
+    if (isWebp && width <= VARIANTS.full) {
+      await fs.rename(src, path.join(dir, target));                      // only the name was off
+    } else {
+      await sharp(src).rotate().resize({ width: VARIANTS.full, withoutEnlargement: true })
+        .webp({ quality: 92 }).toFile(path.join(dir, target));
+      const keep = path.join(ORIGINALS, folder);
+      await fs.mkdir(keep, { recursive: true });
+      await fs.rename(src, path.join(keep, file));
+    }
+    console.log(`  tidied ${folder}/${file} -> ${target}`);
+  }
+  return (await fs.readdir(dir)).filter((f) => IMAGE_EXT.test(f));
 }
 
 async function isFresh(out, srcStat) {
@@ -109,7 +165,7 @@ async function buildProjects() {
 
   for (const folder of folders) {
     const dir = path.join(SRC, folder);
-    const files = (await fs.readdir(dir)).filter((f) => IMAGE_EXT.test(f)).sort(byName);
+    const files = (await tidyFolder(folder, dir)).sort(byName);
     if (!files.length) {
       console.warn(`  skipped ${folder}/ (no images)`);
       continue;
@@ -121,20 +177,39 @@ async function buildProjects() {
     const images = [];
     for (const file of files) {
       const v = await processImage(path.join(dir, file), path.join(outDir, path.parse(file).name), made);
-      images.push({ file, ...v });
+      images.push({ file, alt: info.alt.get(slug(file)) || "", ...v });
     }
-
-    const cover = images.find((i) => i.file === info.cover) || images[0];
-    const size = info.size === "tall" || info.size === "short"
+    const toSlide = (i) => ({ src: i.full.src, w: i.full.w, h: i.full.h, thumb: i.thumb.src, card: i.card.src, alt: i.alt });
+    const sizeOf = (cover) => info.size === "tall" || info.size === "short"
       ? info.size
       : (cover.full.w > cover.full.h * 1.05 ? "short" : "tall");
 
+    if (info.layout === "separate") {
+      // One card per image. Images named in alt: lines first, in that order.
+      const listed = [...info.alt.keys()];
+      const rank = (i) => { const r = listed.indexOf(slug(i.file)); return r < 0 ? listed.length : r; };
+      images.sort((a, b) => rank(a) - rank(b) || byName(a.file, b.file));
+      for (const i of images) {
+        projects.push({
+          title: i.alt || titleFromFolder(path.parse(i.file).name),
+          description: "",
+          size: sizeOf(i),
+          cover: { ...i.card, alt: i.alt },
+          images: [toSlide(i)]
+        });
+      }
+      console.log(`  ${folder}/  ${images.length} separate card${images.length === 1 ? "" : "s"}`);
+      continue;
+    }
+
+    const cover = images.find((i) => i.file === info.cover) || images[0];
+    const size = sizeOf(cover);
     projects.push({
       title: info.title || titleFromFolder(folder),
       description: info.description || "",
       size,
-      cover: cover.card,
-      images: images.map((i) => ({ src: i.full.src, w: i.full.w, h: i.full.h, thumb: i.thumb.src, card: i.card.src }))
+      cover: { ...cover.card, alt: cover.alt },
+      images: images.map(toSlide)
     });
     console.log(`  ${folder}/  ${images.length} image${images.length === 1 ? "" : "s"}, ${size}`);
   }
@@ -240,7 +315,7 @@ async function minifyAssets() {
 
 // Hardens a deployed page (the source file is left alone, so local dev keeps the Agentation
 // toolbar): drops the dev-only block from index.html, then adds a Content-Security-Policy so the
-// page runs only its own scripts, PhotoSwipe from jsDelivr and Cal.com's embed, and loads fonts
+// page runs only its own scripts and Cal.com's embed, and loads fonts
 // only from itself (fonts/). Inline scripts are allowed by hash, so editing one only needs a
 // rebuild, not a policy change. (JSON-LD blocks aren't run, so they need no hash.)
 async function securePage(file) {
@@ -259,9 +334,9 @@ async function securePage(file) {
   const csp = [
     "default-src 'self'",
     // app.cal.com: the booking modal's embed script and calendar frame (script.js, part 6).
-    `script-src 'self' https://cdn.jsdelivr.net https://app.cal.com ${inline.join(" ")}`,
+    `script-src 'self' https://app.cal.com ${inline.join(" ")}`,
     "frame-src https://app.cal.com https://cal.com",
-    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+    "style-src 'self' 'unsafe-inline'",
     // cal.com: Cal.com's embed.js adds its own font (cal.com/cal.ttf) to the page.
     "font-src 'self' https://cal.com",
     "img-src 'self' data: blob:",

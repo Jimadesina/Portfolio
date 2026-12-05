@@ -17,3 +17,6 @@ _site/
 playwright-report/
 test-results/
 .lighthouseci/
+
+# Raw exports the build moved aside (scripts/build.mjs tidyFolder). Never publish them.
+images/_originals/
