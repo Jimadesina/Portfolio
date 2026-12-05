@@ -50,7 +50,7 @@ For the user (accounts Claude can't set up):
 16. [x] (2026-12-05) Uptime monitoring (UptimeRobot or Better Stack, free): watch https://jadeadesign.com.
 17. [x] (2026-12-05) Spaceship: auto-renew on for jadeadesign.com.
 18. [x] (2026-12-05) Analytics: Cloudflare Web Analytics, injected by Cloudflare's proxy (not in our HTML). CSP allows `https://static.cloudflareinsights.com` (script) and `https://cloudflareinsights.com` (connect); the beacon reports to our own `/cdn-cgi/rum`. Stats are in Cloudflare → Analytics & Logs → Web Analytics.
-19. [ ] Test on real devices once: iPhone Safari done (2026-12-05, user); an Android phone and Safari on a Mac still to do.
+19. [x] (2026-12-05, user) Tested on real devices: iPhone Safari, an Android phone and Safari on a Mac; everything worked.
 20. [x] (2026-12-04) The "test" check (`test.yml`) is required on `main`; other protection settings unchanged.
 
 ## Security (reviewed 2026-12-03)
