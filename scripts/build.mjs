@@ -355,11 +355,10 @@ async function securePage(file) {
   const page = path.join(SITE, file);
   let html = await fs.readFile(page, "utf8");
 
-  if (file === "index.html") {
-    const dev = /[ \t]*<!-- Dev only:[\s\S]*?<!-- end dev only -->\r?\n?/;
-    if (!dev.test(html)) throw new Error("securePage: dev-only block not found in index.html");
-    html = html.replace(dev, "");
-  }
+  // Both pages carry the localhost-only Agentation loader; the deployed copies never do.
+  const dev = /[ \t]*<!-- Dev only:[\s\S]*?<!-- end dev only -->\r?\n?/;
+  if (!dev.test(html)) throw new Error(`securePage: dev-only block not found in ${file}`);
+  html = html.replace(dev, "");
 
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
     // Browsers turn CRLF into LF before hashing, so do the same (matters on a Windows checkout).

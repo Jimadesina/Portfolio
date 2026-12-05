@@ -20,20 +20,20 @@
       font-weight: 100 900;
       src: url("/fonts/geist-latin-wght-normal.woff2") format("woff2");
     }
+    /* Always the device's theme (no theme switch on this page). Button tokens match
+       "Book a call" in styles.css, in both themes. */
     :root {
       --bg: #f0f2fb; --text: #0f1010; --text-2: #54565c;
       --btn-bg: #ffffff; --btn-text: #1c1d1f; --btn-border: #e6e9f0; --focus: #0076ff;
+      --btn-lift: 0 1px 2px rgba(28, 29, 31, 0.06), 0 4px 12px rgba(28, 29, 31, 0.08);
+      --ease-arrive: cubic-bezier(0.23, 1, 0.32, 1);
       color-scheme: light;
     }
-    :root[data-theme="dark"] {
-      --bg: #202122; --text: #e2e3e9; --text-2: #8a8d90;
-      --btn-bg: #3c3d3e; --btn-text: #e2e3e9; --btn-border: #494b50;
-      color-scheme: dark;
-    }
     @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) {
+      :root {
         --bg: #202122; --text: #e2e3e9; --text-2: #8a8d90;
         --btn-bg: #3c3d3e; --btn-text: #e2e3e9; --btn-border: #494b50;
+        --btn-lift: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.35);
         color-scheme: dark;
       }
     }
@@ -53,40 +53,77 @@
       text-align: center;
     }
     main { display: grid; justify-items: center; gap: 16px; max-width: 320px; }
-    .avatar { position: relative; width: 72px; height: 72px; border-radius: 14px; overflow: hidden; }
+    /* The avatar is a link home too. */
+    .avatar {
+      position: relative; display: block; width: 72px; height: 72px; border-radius: 14px; overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      transition: box-shadow 200ms var(--ease-arrive), transform 160ms var(--ease-arrive);
+    }
+    .avatar:active { transform: scale(0.96); }
+    /* Hover: the same lift as the button (1px up, --btn-lift shadow). */
+    @media (hover: hover) and (pointer: fine) {
+      .avatar:hover { transform: translateY(-1px); box-shadow: var(--btn-lift); }
+      .avatar:hover:active { transform: translateY(-1px) scale(0.96); }
+    }
     .avatar img { display: block; width: 100%; height: 100%; }
     /* The tiles carry their own rim, one per theme (as on the home page). */
     .avatar .dark { display: none; }
-    :root[data-theme="dark"] .avatar .light { display: none; }
-    :root[data-theme="dark"] .avatar .dark { display: block; }
     @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) .avatar .light { display: none; }
-      :root:not([data-theme="light"]) .avatar .dark { display: block; }
+      .avatar .light { display: none; }
+      .avatar .dark { display: block; }
     }
-    h1 { margin: 8px 0 0; font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
+    /* Heading and text sit together, 4px apart (the page's other gaps are 16px). */
+    .copy { display: grid; gap: 4px; margin-top: 8px; }
+    h1 { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
     p { margin: 0; color: var(--text-2); font-size: 15px; line-height: 1.5; text-wrap: pretty; }
+    /* "Book a call" pill (styles.css .book-btn): inset stroke, hover lift, press; roomier padding (12px 20px, user). */
     a.home {
       margin-top: 8px;
-      display: inline-flex; align-items: center; height: 44px; padding: 0 20px;
-      border-radius: 99px; border: 1px solid var(--btn-border);
-      background: var(--btn-bg); color: var(--btn-text);
-      font-size: 15px; font-weight: 500; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 12px 20px;
+      border-radius: 99px;
+      background: var(--btn-bg);
+      box-shadow: inset 0 0 0 1px var(--btn-border);
+      color: var(--btn-text);
+      font-size: 13px; line-height: 15.6px; font-weight: 500;
+      text-decoration: none; white-space: nowrap;
       -webkit-tap-highlight-color: transparent;
-      transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+      transition: box-shadow 200ms var(--ease-arrive), transform 160ms var(--ease-arrive);
     }
-    a.home:active { transform: scale(0.96); }
+    a.home:active { transform: scale(0.97); }
+    @media (hover: hover) and (pointer: fine) {
+      a.home:hover {
+        transform: translateY(-1px);
+        box-shadow: inset 0 0 0 1px var(--btn-border), var(--btn-lift);
+      }
+      a.home:hover:active { transform: translateY(-1px) scale(0.97); }
+    }
     a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   </style>
 </head>
 <body>
   <main>
-    <div class="avatar">
+    <a class="avatar" href="/" aria-label="Abubakri Adesina, home">
       <img class="light" src="/images/profile/avatar-light.webp" alt="" width="72" height="72">
       <img class="dark" src="/images/profile/avatar-dark.webp" alt="" width="72" height="72">
+    </a>
+    <div class="copy">
+      <h1>Page not found</h1>
+      <p>Oops! This page seems to be missing, but there's plenty of work to explore.</p>
     </div>
-    <h1>Page not found</h1>
-    <p>This page doesn't exist, or it has moved. The work is all on the home page.</p>
-    <a class="home" href="/">Back to the portfolio</a>
+    <a class="home" href="/">Explore my work</a>
   </main>
+
+  <!-- Dev only: the Agentation feedback toolbar, loaded only when served from localhost (npm run dev).
+       The build removes everything from here to "end dev only" from the deployed page. -->
+  <script>
+    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+      var s = document.createElement("script");
+      s.type = "module";
+      s.src = "/dev/agentation.js";
+      document.body.appendChild(s);
+    }
+  </script>
+  <!-- end dev only -->
 </body>
 </html>

@@ -103,7 +103,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 ## Code map
 
 - `index.html`: the page, including the lightbox markup (`#lightbox`). On localhost only it injects `dev/agentation.js`. The `<head>` holds canonical, `og:`/`twitter:` tags and a JSON-LD ProfilePage; keep name, title and description in step with the bio.
-- `404.html`: standalone (inline CSS, absolute `/` paths, `noindex`), served by Pages for any missing path.
+- `404.html`: standalone (inline CSS, absolute `/` paths, `noindex`), served by Pages for any missing path. Always the device theme (no switch). Its "Explore my work" button uses the "Book a call" pill (`.book-btn` tokens, hover lift, press) with 12px 20px padding; heading and text 4px apart; the avatar links home too and lifts on hover like the button (user, 2026-12-05/06).
 - `fonts/`: Geist variable woff2 (latin, latin-ext) from `@fontsource-variable/geist` 5.3.0, OFL (`fonts/OFL.txt`).
 - `script.js`:
   - Grid and card reveal (non-uniform stagger).
@@ -125,7 +125,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
     - Escape, the close button and a click outside the card (phones too) all animate it out; focus returns to the button.
     - Real-browser test (headless Chrome's virtual time stalls the Cal.com frame): puppeteer-core with the installed Chrome, against `npm run build:site` served on 127.0.0.1.
 - `styles.css`: the lightbox section is at the end (`.lb`, `.lb__*`; tokens `--lb-*` on `.lb`). Just above it, `.lb-icon` / `.lb-tooltip` are the booking modal's close-button parts.
-- `dev/agentation.js`: Agentation annotation toolbar for local feedback, talking to the agentation-mcp server at http://localhost:4747. It isn't deployed.
+- `dev/agentation.js`: Agentation annotation toolbar for local feedback, loaded on localhost by both `index.html` and `404.html` (their dev-only blocks, stripped by `securePage()`), talking to the agentation-mcp server at http://localhost:4747. It isn't deployed.
 
 ## Design decisions
 
