@@ -88,5 +88,17 @@
     <p>This page doesn't exist, or it has moved. The work is all on the home page.</p>
     <a class="home" href="/">Back to the portfolio</a>
   </main>
+
+  <!-- Dev only: the Agentation feedback toolbar, loaded only when served from localhost (npm run dev).
+       The build removes everything from here to "end dev only" from the deployed page. -->
+  <script>
+    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+      var s = document.createElement("script");
+      s.type = "module";
+      s.src = "/dev/agentation.js";
+      document.body.appendChild(s);
+    }
+  </script>
+  <!-- end dev only -->
 </body>
 </html>

@@ -125,7 +125,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
     - Escape, the close button and a click outside the card (phones too) all animate it out; focus returns to the button.
     - Real-browser test (headless Chrome's virtual time stalls the Cal.com frame): puppeteer-core with the installed Chrome, against `npm run build:site` served on 127.0.0.1.
 - `styles.css`: the lightbox section is at the end (`.lb`, `.lb__*`; tokens `--lb-*` on `.lb`). Just above it, `.lb-icon` / `.lb-tooltip` are the booking modal's close-button parts.
-- `dev/agentation.js`: Agentation annotation toolbar for local feedback, talking to the agentation-mcp server at http://localhost:4747. It isn't deployed.
+- `dev/agentation.js`: Agentation annotation toolbar for local feedback, loaded on localhost by both `index.html` and `404.html` (their dev-only blocks, stripped by `securePage()`), talking to the agentation-mcp server at http://localhost:4747. It isn't deployed.
 
 ## Design decisions
 
