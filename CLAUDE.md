@@ -6,7 +6,7 @@ Personal design portfolio: a static site (plain HTML/CSS/JS, no framework) with 
 
 - **Host:** GitHub Pages, repo `Jimadesina/Portfolio`. Pages source is **GitHub Actions** (`.github/workflows/deploy.yml`); there is no `gh-pages` branch and no CNAME file is needed.
 - **Deploys:** every push to `main` builds and publishes (`npm ci` → `npm run build:site` → upload `_site/`). Pushing to `staging` does not deploy.
-- **Domain:** `jadeadesign.com`, bought at **Spaceship**, which also hosts the DNS.
+- **Domain:** `jadeadesign.com`, bought at **Spaceship**. Since 2026-12-05 the DNS is at **Cloudflare** (nameservers `dexter.ns.cloudflare.com`, `sara.ns.cloudflare.com`, set at Spaceship), proxied, because the user's provider can't reach GitHub Pages directly. Cloudflare settings (the plan; obfuscation and analytics confirmed on the live page): SSL/TLS Full, Always Use HTTPS on, Email Address Obfuscation off (it rewrote the `mailto:` link), Rocket Loader off, Web Analytics on.
 - **Default URL (before the domain):** https://jimadesina.github.io/Portfolio/
 
 ### Custom domain setup (done 2026-12-03)
@@ -49,7 +49,7 @@ For the user (accounts Claude can't set up):
 15. [ ] Google Search Console and Bing Webmaster Tools: verify jadeadesign.com (DNS TXT at Spaceship), submit `https://jadeadesign.com/sitemap.xml`.
 16. [ ] Uptime monitoring (UptimeRobot or Better Stack, free): watch https://jadeadesign.com.
 17. [ ] Spaceship: auto-renew on for jadeadesign.com.
-18. [ ] Optional analytics (Cloudflare Web Analytics or GoatCounter). Its script origin must be added to the CSP in `securePage()`.
+18. [x] (2026-12-05) Analytics: Cloudflare Web Analytics, injected by Cloudflare's proxy (not in our HTML). CSP allows `https://static.cloudflareinsights.com` (script) and `https://cloudflareinsights.com` (connect); the beacon reports to our own `/cdn-cgi/rum`. Stats are in Cloudflare → Analytics & Logs → Web Analytics.
 19. [ ] Test on real devices once: iPhone Safari, an Android phone, Safari on a Mac.
 20. [x] (2026-12-04) The "test" check (`test.yml`) is required on `main`; other protection settings unchanged.
 
@@ -59,7 +59,7 @@ The repo is **public**, so never commit secrets, personal emails or machine path
 - **Two-factor login** on GitHub and Spaceship: the user will turn it on themselves, so don't raise it unless asked.
 - **Dev servers listen on 127.0.0.1 only:** `serve -l tcp://127.0.0.1:3000`, and Agentation runs with `--host 127.0.0.1`. Don't widen them; the Windows "allow Node.js" firewall rule is on the Public profile.
 - **No CDN code:** PhotoSwipe was replaced by our own lightbox on 2026-12-04, so jsDelivr is gone from the page and the CSP. If a CDN file is ever added again, give it an `integrity` hash (`curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A`).
-- **Deployed page:** `scripts/build.mjs` `securePage()` removes the `<!-- Dev only -->` … `<!-- end dev only -->` block. It also adds a CSP meta tag to `index.html` and `404.html`: scripts from self and `https://app.cal.com` (Cal.com's `embed.js`); frames from `https://cal.com` and `https://app.cal.com`; inline scripts by hash computed at build time; fonts from self (`fonts/`, no Google Fonts) and `https://cal.com` (embed.js adds `cal.ttf`). A new external origin must be added there or the browser blocks it.
+- **Deployed page:** `scripts/build.mjs` `securePage()` removes the `<!-- Dev only -->` … `<!-- end dev only -->` block. It also adds a CSP meta tag to `index.html` and `404.html`: scripts from self, `https://app.cal.com` (Cal.com's `embed.js`) and `https://static.cloudflareinsights.com` (Cloudflare Web Analytics, injected by the proxy, so no `integrity` hash); frames from `https://cal.com` and `https://app.cal.com`; inline scripts by hash computed at build time; fonts from self (`fonts/`, no Google Fonts) and `https://cal.com` (embed.js adds `cal.ttf`). A new external origin must be added there or the browser blocks it.
 - Cal.com's `embed.js` is unversioned, so it has no `integrity` hash. That's a deliberate trade-off: it loads only after a click on Book a call.
 - **Workflow:** actions are pinned to commit SHAs, with `permissions: {}` at the top and per-job grants. Dependabot (`.github/dependabot.yml`) proposes updates monthly.
 - **GitHub settings:**
