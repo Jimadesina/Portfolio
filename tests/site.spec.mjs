@@ -246,7 +246,9 @@ test.describe("404 page", () => {
     await expect(avatar).toHaveCount(1);
     await expect(avatar).toHaveJSProperty("complete", true);
     expect(await avatar.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
-    await page.getByRole("link", { name: "Back to the portfolio" }).click();
+    // The avatar is a link home as well as the button.
+    await expect(page.getByRole("link", { name: "Abubakri Adesina, home" })).toHaveAttribute("href", "/");
+    await page.getByRole("link", { name: "Explore my work" }).click();
     await expect(page.locator("h1")).toHaveText("Abubakri Adesina");
     // The 404 response itself is expected (browsers also log it to the console); anything else failing is not.
     expect(problems.filter((p) => !p.includes("/work/no-such-page") && !p.includes("status of 404"))).toEqual([]);
