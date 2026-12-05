@@ -81,19 +81,19 @@ test.describe("home page", () => {
     expect(problems).toEqual([]);
   });
 
-  test("the lightbox steps through every shot, with a counter and no arrow at either end", async ({ page }) => {
+  test("the lightbox steps through every shot, announced to screen readers, with no arrow at either end", async ({ page }) => {
     const total = await page.goto("/").then(() => page.evaluate(() =>
       window.projects.reduce((n, p) => n + p.images.length, 0)));
     test.skip(total < 2, "only one shot");
     await page.locator("#grid .card").first().click();
     const counter = page.locator(".lb__counter");
-    await expect(counter).toHaveText(`1 / ${total}`);
+    await expect(counter).toHaveText(`Shot 1 of ${total}`);
     await expect(page.locator(".lb__prev")).toBeHidden();
     // The thumbnail strip works everywhere (phones have no arrows).
     await page.locator(".lb__thumb").nth(1).click();
-    await expect(counter).toHaveText(`2 / ${total}`);
+    await expect(counter).toHaveText(`Shot 2 of ${total}`);
     await page.locator(".lb__thumb").nth(total - 1).click();
-    await expect(counter).toHaveText(`${total} / ${total}`);
+    await expect(counter).toHaveText(`Shot ${total} of ${total}`);
     await expect(page.locator(".lb__next")).toBeHidden();
   });
 
@@ -150,9 +150,9 @@ test.describe("keyboard", () => {
     await page.keyboard.press("Enter");
     // Arrow keys change the shot.
     if (await page.evaluate(() => window.projects.reduce((n, p) => n + p.images.length, 0)) > 1) {
-      await expect(page.locator(".lb__counter")).toHaveText(/^1 \//);
+      await expect(page.locator(".lb__counter")).toHaveText(/^Shot 1 of/);
       await page.keyboard.press("ArrowRight");
-      await expect(page.locator(".lb__counter")).toHaveText(/^2 \//);
+      await expect(page.locator(".lb__counter")).toHaveText(/^Shot 2 of/);
     }
     await closeLightbox(page, () => page.keyboard.press("Escape"));
   });

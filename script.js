@@ -735,7 +735,7 @@
     function update(smooth) {
       var n = shots.length, i = index;
       setTitle(shots[i].title);
-      counter.textContent = (i + 1) + " / " + n;
+      counter.textContent = "Shot " + (i + 1) + " of " + n;   // for screen readers only
       btnPrev.hidden = i === 0;
       btnNext.hidden = i === n - 1;
       var buttons = thumbs.children;

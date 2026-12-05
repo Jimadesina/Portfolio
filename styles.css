@@ -880,7 +880,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
      in both themes: light #f0f2fb, dark #202122.
    - Buttons are the dock's pills (outer ring, inner hover circle, dock tooltip).
    - Header: the shot's title, close. Middle: the image with an arrow on each
-     side. Footer: thumbnail strip, counter. Phones: a sheet from the bottom.
+     side. Footer: the thumbnail strip, centred. Phones: a sheet from the bottom.
    - script.js (part 5) flies the image from its grid card into place.
    ========================================================================== */
 .lb {
@@ -917,6 +917,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   margin: auto;
   display: grid;
   grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr); /* the strip's full length must never widen the card */
   border-radius: var(--lb-radius);
   background: var(--bg);                 /* no stroke (user, 2026-12-04) */
   overflow: hidden;
@@ -1058,10 +1059,8 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 }
 
 .lb__foot {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 16px;
+  display: flex;
+  justify-content: center;               /* the strip alone, centred under the image */
   padding: 16px var(--lb-pad) 20px;
 }
 .lb.is-single .lb__foot { visibility: hidden; }
@@ -1071,7 +1070,6 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 @property --fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .lb__thumbs {
-  grid-column: 2;
   display: flex;
   gap: 8px;
   max-width: min(calc(var(--lb-thumb) * 5 + 8px * 4 + 6px), 100%);
@@ -1101,14 +1099,8 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 .lb__thumbs.has-before { --fade-l: calc(var(--lb-thumb) + 8px); }
 .lb__thumbs.has-after { --fade-r: calc(var(--lb-thumb) + 8px); }
 .lb__thumbs::-webkit-scrollbar { display: none; }
-.lb__counter {
-  grid-column: 3;
-  justify-self: end;
-  color: var(--text-3);
-  font-size: 13px;
-  line-height: 20px;
-  font-variant-numeric: tabular-nums;
-}
+/* No visible counter (user, 2026-12-05): the strip sits alone in the middle. The counter
+   stays for screen readers (.visually-hidden, aria-live), so each change is announced. */
 .lb__thumb {
   position: relative;
   flex: none;
@@ -1156,7 +1148,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 }
 
 /* Phones: a sheet from the bottom, edge to edge (user, 2026-12-04); title left, close on the
-   right, counter above the strip. */
+   right, strip centred below. */
 @media (max-width: 599px) {
   .lb { --lb-pad: 16px; --lb-thumb: 56px; --lb-btn: 40px; --lb-btn-inner: 32px; }
   .lb__panel {
@@ -1168,14 +1160,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   .lb__head { padding: 12px var(--lb-pad) 8px; }
   .lb__title { font-size: 14px; }
   .lb__tip { display: none; }
-  .lb__foot {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    gap: 10px;
-    padding: 12px var(--lb-pad) calc(20px + env(safe-area-inset-bottom));
-  }
-  .lb__counter { grid-column: 1; grid-row: 1; justify-self: center; }
-  .lb__thumbs { grid-column: 1; grid-row: 2; }
+  .lb__foot { padding: 12px var(--lb-pad) calc(20px + env(safe-area-inset-bottom)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
