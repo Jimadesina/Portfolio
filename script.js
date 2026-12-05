@@ -754,7 +754,17 @@
         var left = active.offsetLeft - thumbs.offsetLeft - (thumbs.clientWidth - active.offsetWidth) / 2;
         thumbs.scrollTo({ left: Math.min(maxLeft, Math.max(0, left)), behavior: smooth && animationsAllowed() ? "smooth" : "auto" });
       }
+      stripEdges();
     }
+
+    // The strip fades on a side only while more thumbnails are hidden there (styles.css).
+    function stripEdges() {
+      var max = thumbs.scrollWidth - thumbs.clientWidth;
+      thumbs.classList.toggle("has-before", max > 1 && thumbs.scrollLeft > 1);
+      thumbs.classList.toggle("has-after", max > 1 && thumbs.scrollLeft < max - 1);
+    }
+    thumbs.addEventListener("scroll", stripEdges, { passive: true });
+    window.addEventListener("resize", function () { if (index >= 0) stripEdges(); });
 
     btnClose.addEventListener("click", close);
     btnPrev.addEventListener("click", function () { step(-1); });

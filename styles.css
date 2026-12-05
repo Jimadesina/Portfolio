@@ -1065,16 +1065,28 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   padding: 16px var(--lb-pad) 20px;
 }
 .lb.is-single .lb__foot { visibility: hidden; }
+/* Five thumbnails show at a time (user, 2026-12-05). A side with more hidden fades into the
+   card; at either end of the strip that side's fade goes, so the edge reads as the end.
+   script.js sets .has-before / .has-after from the scroll position. */
+@property --fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .lb__thumbs {
   grid-column: 2;
   display: flex;
   gap: 8px;
-  max-width: min(640px, 60vw);
+  max-width: min(calc(var(--lb-thumb) * 5 + 8px * 4 + 6px), 100%);
   padding: 3px;                          /* room for the focus ring */
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
+  --fade-l: 0px;
+  --fade-r: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  transition: --fade-l 200ms ease, --fade-r 200ms ease;
 }
+.lb__thumbs.has-before { --fade-l: 48px; }
+.lb__thumbs.has-after { --fade-r: 48px; }
 .lb__thumbs::-webkit-scrollbar { display: none; }
 .lb__counter {
   grid-column: 3;
@@ -1150,7 +1162,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
     padding: 12px var(--lb-pad) calc(20px + env(safe-area-inset-bottom));
   }
   .lb__counter { grid-column: 1; grid-row: 1; justify-self: center; }
-  .lb__thumbs { grid-column: 1; grid-row: 2; max-width: 100%; }
+  .lb__thumbs { grid-column: 1; grid-row: 2; }
 }
 
 @media (prefers-reduced-motion: reduce) {
