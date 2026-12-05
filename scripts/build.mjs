@@ -270,6 +270,7 @@ async function buildSite(projects) {
   await writeFaviconIco(path.join(SITE, "favicon.ico"));
   await writeSeoFiles();
   await preloadFirstCover(projects);
+  await reserveGridHeight(projects);
   await minifyAssets();
   await versionAssets();
   await securePage("index.html");
@@ -297,6 +298,38 @@ async function preloadFirstCover(projects) {
   const at = /([ \t]*<link rel="stylesheet" href="styles\.css">)/;
   if (!at.test(html)) throw new Error("preloadFirstCover: no styles.css link in index.html");
   html = html.replace(at, tag + "$1");
+  await fs.writeFile(page, html);
+}
+
+// Below 1200px the footer and dock sit under the grid, which is empty until script.js builds the
+// cards. On a slow phone the page paints first, so they showed near the top and then jumped down
+// (CLS 0.09 in Lighthouse). This runs the same masonry as layoutGrid() for 1, 2 and 3 columns and
+// writes the tallest column's height onto #grid as "k column widths + g gaps" (--r1k/--r1g ...);
+// styles.css turns that into a min-height, so the grid holds its final size from the first paint.
+// Keep TALL, SHORT and the column rule in step with layoutGrid() in script.js.
+async function reserveGridHeight(projects) {
+  if (!projects.length) return;
+  const TALL = 663 / 671, SHORT = 552 / 668, GAP = 16;
+  const vars = [];
+  for (const [cols, width] of [[1, 358], [2, 340], [3, 320]]) {   // typical column widths in px
+    const k = Array(cols).fill(0), n = Array(cols).fill(0);
+    const h = (c) => k[c] * width + n[c] * GAP;
+    const isShort = (c) => cols === 1 || (cols === 3 ? c === 1 : c === cols - 1);
+    for (let i = 0; i < projects.length; i++) {
+      let target = 0;
+      for (let c = 1; c < cols; c++) if (h(c) < h(target) - 0.5) target = c;
+      k[target] += isShort(target) ? SHORT : TALL;
+      n[target] += 1;
+    }
+    let tallest = 0;
+    for (let c = 1; c < cols; c++) if (h(c) > h(tallest)) tallest = c;
+    vars.push(`--r${cols}k: ${+k[tallest].toFixed(4)}; --r${cols}g: ${Math.max(0, n[tallest] - 1)}`);
+  }
+  const page = path.join(SITE, "index.html");
+  let html = await fs.readFile(page, "utf8");
+  const at = '<div class="grid" id="grid">';
+  if (!html.includes(at)) throw new Error("reserveGridHeight: no #grid in index.html");
+  html = html.replace(at, `<div class="grid" id="grid" style="${vars.join("; ")}">`);
   await fs.writeFile(page, html);
 }
 
