@@ -55,7 +55,10 @@
     main { display: grid; justify-items: center; gap: 16px; max-width: 320px; }
     /* The avatar is a link home too. */
     .avatar {
-      position: relative; display: block; width: 72px; height: 72px; border-radius: 14px; overflow: hidden;
+      position: relative; display: block; width: 72px; height: 72px; overflow: hidden;
+      /* The tiles' own corners: 80px on the 224px image (20px at the home page's 56px), so
+         35.7% at any size. The container (and its hover shadow) follows the image exactly. */
+      border-radius: 35.7%;
       -webkit-tap-highlight-color: transparent;
       transition: box-shadow 200ms var(--ease-arrive), transform 160ms var(--ease-arrive);
     }
