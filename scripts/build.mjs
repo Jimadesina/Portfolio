@@ -31,7 +31,9 @@
     media/<project>/<image>-thumb.webp   240px wide   lightbox thumbnail strip
     media/<project>/<image>-card.webp    1440px wide   grid card + zoom placeholder
     media/<project>/<image>-full.webp   3200px wide   lightbox slide (never enlarged)
-    projects.js                          the list the page reads, with every image's size
+    projects.js                          the list the page reads, with every image's size; each
+                                         link ends in ?v=<content hash>, so a changed image gets a
+                                         new link and browsers can cache images for a long time
 
   Usage:
     node scripts/build.mjs           generate media/ and projects.js (npm run build)
@@ -148,7 +150,10 @@ async function processImage(srcFile, outBase, made) {
       await sharp(srcFile).rotate().resize({ width: w, withoutEnlargement: true })
         .webp({ quality: QUALITY }).toFile(out);
     }
-    result[variant] = { src: posix(path.relative(ROOT, out)), w, h };
+    // ?v=<content hash>: a re-exported screen keeps its file name, so without this browsers
+    // would show their cached copy. Unchanged images keep their link (and stay cached).
+    const hash = createHash("sha256").update(await fs.readFile(out)).digest("hex").slice(0, 8);
+    result[variant] = { src: `${posix(path.relative(ROOT, out))}?v=${hash}`, w, h };
   }
   return result;
 }
