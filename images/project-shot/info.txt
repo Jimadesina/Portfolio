@@ -2,7 +2,11 @@
 # then add one line below:   alt: <file name as you dropped it> = <what the screen shows>
 # Cards appear in the order of these lines. The build turns the image into a web-sized
 # WebP and moves the original to images/_originals/ (never published).
+# Optional lines per shot:   name: <file> = <short title>   crop: <file> = <left> <top> <width>
+# (crop is the part the card shows, in % of the image; the lightbox always shows all of it).
+# description: is the line under every title in the lightbox.
 layout: separate
+description: SFx Business: accounts and payments for companies, in local currencies and stablecoins
 alt: sfx-dashboard.webp = SFx Business dashboard with portfolio value chart and recent activity
 alt: sfx-account.webp = SFx Business accounts overview with currency wallets
 alt: sfx-pay-with-crypto.webp = SFx payment screen for paying with stablecoin by QR code
@@ -10,3 +14,19 @@ alt: sfx-pay-with-bank.webp = SFx payment screen for paying by bank transfer
 alt: sfx-business-address.webp = SFx Business onboarding step for operating and legal address
 alt: sfx-team-members.webp = SFx Business settings listing team members and roles
 alt: sfx-sessions.webp = SFx Business settings listing active sign-in sessions
+
+name: sfx-dashboard.webp = Business dashboard
+name: sfx-account.webp = Accounts
+name: sfx-pay-with-crypto.webp = Pay with stablecoin
+name: sfx-pay-with-bank.webp = Pay with bank
+name: sfx-business-address.webp = Business address
+name: sfx-team-members.webp = Team members
+name: sfx-sessions.webp = Active sessions
+
+crop: sfx-dashboard.webp = 23.75 16 32.5
+crop: sfx-account.webp = 23.13 18 36.56
+crop: sfx-pay-with-crypto.webp = 47.5 12 35.31
+crop: sfx-pay-with-bank.webp = 48.59 14.75 33.13
+crop: sfx-business-address.webp = 30 14.5 34.38
+crop: sfx-team-members.webp = 23.44 16.5 37.19
+crop: sfx-sessions.webp = 23.44 16.5 37.19

@@ -19,6 +19,9 @@
     alt: 02.png = Checkout screen with saved cards
                                   (one line per image: its alt text for screen readers;
                                    default: "<title>, image 2 of 5")
+    name: 02.png = Checkout       (with layout: separate: that shot's short title; default: its alt text)
+    crop: 02.png = 25 16 33       the part its card shows: left, top and width in % of the image
+                                  (default: the whole image from its top-left corner)
     layout: separate              every image becomes its own card (the lightbox steps through all shots),
                                   titled by its alt text; images with an alt: line come first,
                                   in the order of those lines, then the rest by file name
@@ -57,6 +60,7 @@ const IMAGE_EXT = /\.(png|jpe?g|webp|avif)$/i;
 // Sized for sharp text on high-density screens (user, 2026-12-04: "we need it at high quality"):
 // cards crop the shot close-up, so they need more pixels than the card's width.
 const VARIANTS = { thumb: 240, card: 1440, full: 3200 };
+const CARD_TALL = 663 / 671;                        // the tallest card shape (styles.css .card), height per width
 const QUALITY = 90;
 const SITE_URL = "https://jadeadesign.com/";        // canonical address: sitemap, robots.txt
 
@@ -78,16 +82,18 @@ function titleFromFolder(name) {
 }
 
 async function readInfo(dir) {
-  const info = { alt: new Map() };    // alt: file name -> alt text, in the order written
+  // alt/name/crop: file name -> value, in the order written
+  const info = { alt: new Map(), name: new Map(), crop: new Map(), mtimeMs: 0 };
   try {
+    info.mtimeMs = (await fs.stat(path.join(dir, "info.txt"))).mtimeMs;
     const text = await fs.readFile(path.join(dir, "info.txt"), "utf8");
     for (const line of text.split(/\r?\n/)) {
       const m = line.match(/^\s*(\w+)\s*:\s*(.*?)\s*$/);
       if (!m) continue;
       const key = m[1].toLowerCase();
-      if (key === "alt") {
+      if (info[key] instanceof Map) {
         const a = m[2].match(/^(.+?)\s*=\s*(.+)$/);
-        if (a) info.alt.set(slug(a[1]), a[2]);
+        if (a) info[key].set(slug(a[1]), a[2]);
       } else {
         info[key] = m[2];
       }
@@ -127,6 +133,19 @@ async function tidyFolder(folder, dir) {
   return (await fs.readdir(dir)).filter((f) => IMAGE_EXT.test(f));
 }
 
+// "25 16 33" (left, top, width in %) -> the region in pixels, as tall as the tallest card
+// shape needs. Shorter cards show its top part.
+function cropRegion(text, meta) {
+  if (!text) return null;
+  const [x, y, w] = text.split(/[\s,]+/).map(Number);
+  if (![x, y, w].every(Number.isFinite) || x < 0 || y < 0 || y >= 100 || w <= 0 || x + w > 100) {
+    throw new Error(`info.txt crop "${text}": use left, top and width in %, inside the image`);
+  }
+  const left = Math.round((meta.width * x) / 100), top = Math.round((meta.height * y) / 100);
+  const width = Math.min(Math.round((meta.width * w) / 100), meta.width - left);
+  return { left, top, width, height: Math.min(Math.round(width * CARD_TALL), meta.height - top) };
+}
+
 async function isFresh(out, srcStat) {
   try {
     return (await fs.stat(out)).mtimeMs >= srcStat.mtimeMs;
@@ -137,17 +156,31 @@ async function isFresh(out, srcStat) {
 
 // Makes the three sizes of one image (skipping any that are already up to date)
 // and returns the full variant's pixel size for the lightbox.
-async function processImage(srcFile, outBase, made) {
+async function processImage(srcFile, outBase, made, info) {
   const srcStat = await fs.stat(srcFile);
   const meta = await sharp(srcFile).metadata();
+  const region = cropRegion(info.crop.get(slug(path.basename(srcFile))), meta);
   const result = {};
+  // Where the card's crop sits in the image, as fractions: the lightbox flight starts from it.
+  if (region) {
+    result.crop = {
+      x: region.left / meta.width, y: region.top / meta.height,
+      w: region.width / meta.width, h: region.height / meta.height
+    };
+  }
   for (const [variant, width] of Object.entries(VARIANTS)) {
     const out = `${outBase}-${variant}.webp`;
     made.add(out);
-    const w = Math.min(width, meta.width);
-    const h = Math.round((meta.height * w) / meta.width);
-    if (!(await isFresh(out, srcStat))) {
-      await sharp(srcFile).rotate().resize({ width: w, withoutEnlargement: true })
+    const cut = variant === "card" ? region : null;
+    const from = cut || meta;
+    const w = Math.min(width, from.width);
+    const h = Math.round((from.height * w) / from.width);
+    // Crops live in info.txt, so a card is also redrawn when that file changes.
+    const newest = { mtimeMs: variant === "card" ? Math.max(srcStat.mtimeMs, info.mtimeMs) : srcStat.mtimeMs };
+    if (!(await isFresh(out, newest))) {
+      const image = sharp(srcFile).rotate();
+      if (cut) image.extract(cut);
+      await image.resize({ width: w, withoutEnlargement: true })
         .webp({ quality: QUALITY }).toFile(out);
     }
     // ?v=<content hash>: a re-exported screen keeps its file name, so without this browsers
@@ -181,10 +214,10 @@ async function buildProjects() {
 
     const images = [];
     for (const file of files) {
-      const v = await processImage(path.join(dir, file), path.join(outDir, path.parse(file).name), made);
+      const v = await processImage(path.join(dir, file), path.join(outDir, path.parse(file).name), made, info);
       images.push({ file, alt: info.alt.get(slug(file)) || "", ...v });
     }
-    const toSlide = (i) => ({ src: i.full.src, w: i.full.w, h: i.full.h, thumb: i.thumb.src, card: i.card.src, alt: i.alt });
+    const toSlide = (i) => ({ src: i.full.src, w: i.full.w, h: i.full.h, thumb: i.thumb.src, card: i.card.src, alt: i.alt, crop: i.crop });
     const sizeOf = (cover) => info.size === "tall" || info.size === "short"
       ? info.size
       : (cover.full.w > cover.full.h * 1.05 ? "short" : "tall");
@@ -196,8 +229,8 @@ async function buildProjects() {
       images.sort((a, b) => rank(a) - rank(b) || byName(a.file, b.file));
       for (const i of images) {
         projects.push({
-          title: i.alt || titleFromFolder(path.parse(i.file).name),
-          description: "",
+          title: info.name.get(slug(i.file)) || i.alt || titleFromFolder(path.parse(i.file).name),
+          description: info.description || "",
           size: sizeOf(i),
           cover: { ...i.card, alt: i.alt },
           images: [toSlide(i)]

@@ -500,6 +500,7 @@
     img.draggable = false;
     lb.appendChild(img);
     var title = lb.querySelector(".lb__title");
+    var about = lb.querySelector(".lb__about");
     var counter = lb.querySelector(".lb__counter");
     var thumbs = lb.querySelector(".lb__thumbs");
     var btnClose = lb.querySelector(".lb__close");
@@ -518,7 +519,9 @@
         shots.push({
           item: image,
           card: cards[i],
-          title: image.alt || (p.images.length === 1 ? p.title : p.title + ", image " + (k + 1))
+          title: p.images.length === 1 ? p.title : image.alt || p.title + ", image " + (k + 1),
+          alt: image.alt || p.title,
+          about: p.description
         });
       });
     });
@@ -561,17 +564,19 @@
     }
 
     // FLIP between a grid card and the image's place: scale the full-size image down to cover
-    // the card and clip it to the card's crop, which starts at the image's top-left corner
-    // (object-position: left top). The clip radius is divided by the scale, so the corners
+    // the card and clip it to the card's crop: the region from info.txt (item.crop, fractions
+    // of the image), or the whole image, shown from its top-left corner (object-position: left top). The clip radius is divided by the scale, so the corners
     // stay --radius-card on screen for the whole flight.
-    function cardMorph(cardRect, f) {
+    function cardMorph(cardRect, f, crop) {
       var rad = radius();
-      var s = Math.max(cardRect.width / f.w, cardRect.height / f.h);
-      var right = Math.max(0, f.w - cardRect.width / s), bottom = Math.max(0, f.h - cardRect.height / s);
+      var c = crop || { x: 0, y: 0, w: 1, h: 1 };
+      var s = Math.max(cardRect.width / (f.w * c.w), cardRect.height / (f.h * c.h));
+      var left = f.w * c.x, top = f.h * c.y;
+      var right = Math.max(0, f.w - left - cardRect.width / s), bottom = Math.max(0, f.h - top - cardRect.height / s);
       return {
         card: {
-          transform: "translate(" + cardRect.left + "px," + cardRect.top + "px) scale(" + s + ")",
-          clipPath: "inset(0px " + right + "px " + bottom + "px 0px round " + (rad / s) + "px)"
+          transform: "translate(" + (cardRect.left - left * s) + "px," + (cardRect.top - top * s) + "px) scale(" + s + ")",
+          clipPath: "inset(" + top + "px " + right + "px " + bottom + "px " + left + "px round " + (rad / s) + "px)"
         },
         open: {
           transform: "translate(" + f.x + "px," + f.y + "px) scale(1)",
@@ -616,7 +621,7 @@
         index = i;
         buildThumbs();
         img.src = shot.item.src;
-        img.alt = shot.title;
+        img.alt = shot.alt;
         lb.classList.add("is-open");
         root.style.overflow = "hidden";
         if (page) page.inert = true;
@@ -640,7 +645,7 @@
         }
         backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DURATION, easing: "ease" });
         panel.animate(panelFrames(), { duration: DURATION, easing: EASE_ARRIVE });
-        var m = cardMorph(from, f);
+        var m = cardMorph(from, f, shot.item.crop);
         img.animate([m.card, m.open], { duration: DURATION, easing: EASE_ARRIVE }).onfinish = done;
       });
     }
@@ -679,7 +684,7 @@
         return;
       }
       panel.animate(panelFrames().reverse(), opts);
-      var m = cardMorph(card.getBoundingClientRect(), f);
+      var m = cardMorph(card.getBoundingClientRect(), f, shot.item.crop);
       img.animate([m.open, m.card], opts).onfinish = finish;
     }
 
@@ -692,7 +697,7 @@
       within(ready(shot.item.src), 400).then(function () {
         index = to;
         img.src = shot.item.src;
-        img.alt = shot.title;
+        img.alt = shot.alt;
         update(true);                        // title first: it can change the header's height
         place(frameFor(shot.item));
         settle();
@@ -735,6 +740,8 @@
     function update(smooth) {
       var n = shots.length, i = index;
       setTitle(shots[i].title);
+      about.textContent = shots[i].about;
+      about.hidden = !shots[i].about;
       counter.textContent = "Shot " + (i + 1) + " of " + n;   // for screen readers only
       btnPrev.hidden = i === 0;
       btnNext.hidden = i === n - 1;
