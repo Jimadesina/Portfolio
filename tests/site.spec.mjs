@@ -97,17 +97,6 @@ test.describe("home page", () => {
     await expect(page.locator(".lb__next")).toBeHidden();
   });
 
-  test("the lightbox names the shot and its project, and flies from the card's crop", async ({ page }) => {
-    await page.goto("/");
-    const p = await page.evaluate(() => window.projects[0]);
-    await page.locator("#grid .card").first().click();
-    await expect(page.locator("#lb-title")).toHaveText(p.title);
-    await expect(page.locator("#lb-about")).toHaveText(p.description);
-    // The card's image is the crop: same proportions as that region of the full image.
-    const { crop, w, h } = p.images[0];
-    expect((crop.w * w) / (crop.h * h)).toBeCloseTo(p.cover.w / p.cover.h, 2);
-  });
-
   test("Book a call opens the booking dialog and closes it", async ({ page, isMobile }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Book a call" }).click();

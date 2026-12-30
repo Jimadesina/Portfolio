@@ -6,7 +6,8 @@ Personal design portfolio: a static site (plain HTML/CSS/JS, no framework) with 
 
 - **Host:** GitHub Pages, repo `Jimadesina/Portfolio`. Pages source is **GitHub Actions** (`.github/workflows/deploy.yml`); there is no `gh-pages` branch and no CNAME file is needed.
 - **Deploys:** every push to `main` builds and publishes (`npm ci` → `npm run build:site` → upload `_site/`). Pushing to `staging` does not deploy.
-- **Domain:** `jadeadesign.com`, bought at **Spaceship**. Since 2026-12-05 the DNS is at **Cloudflare** (nameservers `dexter.ns.cloudflare.com`, `sara.ns.cloudflare.com`, set at Spaceship), proxied, because the user's provider can't reach GitHub Pages directly. Cloudflare settings (the plan; obfuscation and analytics confirmed on the live page): SSL/TLS Full, Always Use HTTPS on, Email Address Obfuscation off (it rewrote the `mailto:` link), Rocket Loader off, Web Analytics on.- **Default URL (before the domain):** https://jimadesina.github.io/Portfolio/
+- **Domain:** `jadeadesign.com`, bought at **Spaceship**. Since 2026-12-05 the DNS is at **Cloudflare** (nameservers `dexter.ns.cloudflare.com`, `sara.ns.cloudflare.com`, set at Spaceship), proxied, because the user's provider can't reach GitHub Pages directly. Cloudflare settings (the plan; obfuscation and analytics confirmed on the live page): SSL/TLS Full, Always Use HTTPS on, Email Address Obfuscation off (it rewrote the `mailto:` link), Rocket Loader off, Web Analytics on.
+- **Default URL (before the domain):** https://jimadesina.github.io/Portfolio/
 
 ### Custom domain setup (done 2026-12-03)
 
@@ -78,7 +79,7 @@ The repo is **public**, so never commit secrets, personal emails or machine path
 Each folder in `images/` is one project. `scripts/build.mjs` documents this in full.
 
 - The folder name sets the order and title, e.g. `01-banking-app/`. Images show in file-name order, and the first is the cover.
-- Optional `info.txt` with `title:`, `description:`, `size: tall|short`, `cover:`, `alt: <file> = <text>` and `layout: separate` lines. With `layout: separate`, also `name: <file> = <short title>` and `crop: <file> = <left> <top> <width>` (% of the image; the part the card shows).
+- Optional `info.txt` with `title:`, `description:`, `size: tall|short`, `cover:`, `alt: <file> = <text>` and `layout: separate` lines.
 - Before adding any image, look at it: the repo is public, so screens with real names, emails, account numbers or client data must not go in.
 - The build (locally, not in CI) converts dropped images to lowercase-hyphen WebP ≤ 3200 px (quality 92) and moves originals to `images/_originals/` (git-ignored); `alt:` lines match by that slug, so the dropped name works. A test fails the PR if a raw export gets committed.
 - `images/profile/` and `images/ui/` are site assets, not projects. Folders starting with `.` or `_` are skipped.
@@ -90,7 +91,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 - `npm run build`: generate `media/` and `projects.js`.
 - `npm run build:site`: the same, plus assemble `_site/` for deploying.
   - In `_site/index.html` only, the links to `styles.css`, `projects.js` and `script.js` get `?v=<content hash>`, so browsers fetch new files right after a deploy (Pages caches for 10 min). The source `index.html` keeps plain links. Add any new local CSS/JS file to the list in `versionAssets()`.
-  - Every `media/` image link in `projects.js` also ends in `?v=<content hash>` (`processImage()`, 2026-12-10), because a re-exported screen keeps its file name and browsers showed the old copy.
+  - Every `media/` image link in `projects.js` also ends in `?v=<content hash>` (`processImage()`, 2026-12-10), because a re-exported screen keeps its file name and browsers showed the old copy. Versioned links let Cloudflare give them a long browser cache (a Cache Rule on URLs whose query has `v=`).
 - `npm run build:site` also minifies CSS/JS (esbuild), preloads the first cover, and writes `robots.txt`, `sitemap.xml` and `404.html` into `_site/`.
   - It also reserves the grid's height (`reserveGridHeight()`): it runs the same masonry as `layoutGrid()` for 1/2/3 columns and writes `--r1k/--r1g …` onto `#grid`; `styles.css` turns them into a `min-height` (container units on `.projects`). Without it the footer and dock jumped below 1200px (CLS 0.095, 2026-12-05). If card shapes or the column rule change in `layoutGrid()`, change them there too.
 - `npm test`: Playwright against `_site/` (served by `tests/serve.mjs` on 127.0.0.1:4173, Pages-like 404s). 7 projects: desktop Chrome/Firefox/Safari, iPad, Pixel 7, iPhone 14, iPhone SE. Browsers once per machine: `npx playwright install chromium firefox webkit`.
@@ -139,7 +140,6 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 - **Lightbox** (user's choice, 2026-12-04; after Mobbin's viewer, Navan screen; replaced PhotoSwipe, which felt jumpy and blurry):
   - A modal card on the booking modal's backdrop (black 72%, 8px blur, fixed; only its opacity animates).
   - The card has the page's own colour in both themes: `--bg` fill, no stroke (user, 2026-12-04). Radius 16px (`--lb-radius`), 32px from the window (24px on tablets).
-  - Under the title: the project's `description:` line (`.lb__about`, 13px grey; one line on desktop, up to two on phones; drafted 2026-12-25). Titles are the short `name:` lines; the longer `alt:` text stays on the image.
   - Header: the shot's title and close (no avatar), 16px apart plus 8px padding on the title. Hyphenated words ("sign-in") never split across lines (`setTitle` wraps them in `.nowrap`). The title is left-aligned on every screen and wraps to at most two lines (then an ellipsis); two lines fit inside the close button's height, so the image never shifts. Middle: the image at its natural aspect ratio, with arrows on each side. Footer: only the thumbnail strip, centred. No visible counter (user, 2026-12-05); `.lb__counter` stays visually hidden with `aria-live`, saying "Shot 2 of 5" to screen readers.
   - Each card is one shot, and the lightbox steps through all of them in project order. It doesn't loop, so there's no arrow at either end.
   - Close and the arrows are the dock's pills: a 50px ring (`--pill-bg` fill, 1px `--pill-border`) around the 40px icon area. Hover has no fill: it only lifts (`--btn-lift`, the "Book a call" shadow) and darkens the icon. Each has a dock-style tooltip 8px beside it, facing the image: "Close" and "Next" to the left, "Previous" to the right. Phones: 40px ring, 32px circle.
@@ -150,7 +150,7 @@ Each folder in `images/` is one project. `scripts/build.mjs` documents this in f
 - **Corner radius:** `--radius-card` is 12px (grid cards and lightbox images; user, 2026-12-04: 16 → 8 → 12).
 - **Grid cards** (user's reference image, 2026-12-04):
   - Shape comes from the column, not from `info.txt` (`size:` is ignored). With 3 columns the outer two are tall (aspect 671/663) and the middle short (668/552); with 2 the left is tall; 1 column is all short. Set in `layoutGrid()`.
-  - Each card shows the region in its `crop:` line (drafted 2026-12-25: tighter, so text is readable at ~240px). The build cuts the card image to it, and `cardMorph` starts the lightbox flight from the same region (`item.crop`). Without a `crop:` line, the shot fills the card from its top-left corner (`object-position: left top`).
+  - The shot fills the card from its top-left corner (`object-position: left top`) and runs off the right, so screens read close-up. The lightbox flight (`cardMorph`) assumes this crop.
 - **Bio:**
   - Desktop: `max-width: 235px` with `text-wrap: pretty`.
   - Tablet (600–899px): 480px, so paragraph 2 breaks after "…and a".

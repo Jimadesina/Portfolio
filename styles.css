@@ -328,8 +328,7 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 .card--short { aspect-ratio: 668 / 552; }
 /* While its image flies to or from the lightbox, the card itself steps aside. */
 .card.is-flying { visibility: hidden; }
-/* The build cuts each card's image to its crop: line in info.txt, if it has one.
-   The shot fills the card from its top-left corner and runs off the right (and, in a
+/* The shot fills the card from its top-left corner and runs off the right (and, in a
    tall card, the bottom), so a screen reads close-up, as in the reference. */
 .card img {
   width: 100%;
@@ -945,12 +944,10 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
 /* Left-aligned, wrapping to a second line when needed (then clipped with an ellipsis).
    Two lines (40px) fit inside the close button's height, so the header never grows and
    the image never shifts between shots. */
-.lb__text {
+.lb__title {
   flex: 1;
   min-width: 0;
   padding-right: 8px;                    /* a little more room before close (24px in all) */
-}
-.lb__title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -962,21 +959,6 @@ button, .card, .book-btn, .icon-btn { -webkit-user-select: none; user-select: no
   font-weight: 500;
   text-wrap: pretty;
 }
-/* What the project is (description: in info.txt), the same for all its shots: one line on
-   desktop, up to two on phones. */
-.lb__about {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  margin: 0;
-  overflow: hidden;
-  color: var(--text-3);
-  font-size: 13px;
-  line-height: 18px;
-  text-wrap: pretty;
-}
-.lb__about[hidden] { display: none; }
 /* Hyphenated words ("sign-in") move to the next line whole instead of splitting. */
 .lb__title .nowrap { white-space: nowrap; }
 
